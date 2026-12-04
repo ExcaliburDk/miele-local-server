@@ -30,6 +30,44 @@ def normalize_endpoint_name(name: str) -> str:
     return slug
 
 
+def compute_next_poll_delay(
+    configured_interval: Optional[int],
+    summary: Optional[Dict[str, Any]] = None,
+    consecutive_errors: int = 0,
+) -> int:
+    """Choose next poll delay (seconds) respecting active cycles, idle/sleep, and error backoff."""
+    base = max(5, int(configured_interval or 15))
+    if consecutive_errors > 0:
+        return min(300, base * (2 ** min(consecutive_errors - 1, 5)))
+
+    state = summary or {}
+    status_val = state.get("Status")
+    if status_val in (
+        Status.Running.value,
+        Status.WaitingToStart.value,
+        Status.Paused.value,
+        Status.Programmed.value,
+    ):
+        return min(5, max(3, base))
+
+    if state.get("DeepSleep"):
+        return max(60, base)
+
+    if state.get("RemoteStartReady"):
+        return base
+
+    if status_val in (
+        Status.Off.value,
+        Status.Idle.value,
+        Status.Service.value,
+        Status.NoUse.value,
+        None,
+    ):
+        return max(60, base)
+
+    return base
+
+
 class MieleLocalAPI:
     """Coordinates Miele appliance communication, polling, DOP2, and SSE streaming."""
 
@@ -53,7 +91,10 @@ class MieleLocalAPI:
 
     async def _get_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
-            self._session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8.0))
+            self._session = aiohttp.ClientSession(
+                connector=aiohttp.TCPConnector(force_close=True),
+                timeout=aiohttp.ClientTimeout(total=8.0),
+            )
         return self._session
 
     def _provider_for(self, appliance: Dict[str, Any]) -> MieleCryptoProvider:
@@ -117,6 +158,7 @@ class MieleLocalAPI:
 
     async def _polling_loop(self) -> None:
         next_poll: Dict[int, float] = {}
+        consecutive_errors: Dict[int, int] = {}
         while not self.is_shutting_down:
             now = time.monotonic()
             appliances = self.state_manager.get_all_appliances()
@@ -127,21 +169,33 @@ class MieleLocalAPI:
                 if now >= next_poll.get(did, 0.0):
                     try:
                         summary = await self.poll_appliance(did)
-                        status_val = summary.get("Status")
-                        # Adaptive polling: 5s when running/waiting/paused, else configured interval
-                        if status_val in (
-                            Status.Running.value,
-                            Status.WaitingToStart.value,
-                            Status.Paused.value,
-                            Status.Programmed.value,
-                        ):
-                            interval = min(5, max(3, int(app.get("poll_interval") or 15)))
-                        else:
-                            interval = max(5, int(app.get("poll_interval") or 15))
+                        consecutive_errors[did] = 0
+                        interval = compute_next_poll_delay(
+                            app.get("poll_interval"), summary=summary
+                        )
                         next_poll[did] = time.monotonic() + interval
                     except Exception as exc:
-                        logger.debug("Poll failed for device %s: %s", did, exc)
-                        next_poll[did] = time.monotonic() + max(15, int(app.get("poll_interval") or 15))
+                        err_count = consecutive_errors.get(did, 0) + 1
+                        consecutive_errors[did] = err_count
+                        interval = compute_next_poll_delay(
+                            app.get("poll_interval"), consecutive_errors=err_count
+                        )
+                        if err_count == 1:
+                            logger.warning(
+                                "Poll failed for device %s (%s); backing off (%ds)",
+                                did,
+                                exc,
+                                interval,
+                            )
+                        else:
+                            logger.debug(
+                                "Poll failed for device %s (attempt %d, next in %ds): %s",
+                                did,
+                                err_count,
+                                interval,
+                                exc,
+                            )
+                        next_poll[did] = time.monotonic() + interval
             await asyncio.sleep(1.0)
 
     async def _purge_loop(self) -> None:

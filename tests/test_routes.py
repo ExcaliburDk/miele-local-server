@@ -248,3 +248,33 @@ def test_cloud_oauth_start_and_exchange_routes(client_and_api):
     assert body["region"] == "EU"
 
 
+def test_compute_next_poll_delay_and_force_close(client_and_api):
+    import asyncio
+    from miele_local.api import compute_next_poll_delay
+
+    _, api, _ = client_and_api
+    assert compute_next_poll_delay(15, {"Status": 5}) == 5
+    assert compute_next_poll_delay(15, {"Status": 1, "DeepSleep": False}) == 60
+    assert compute_next_poll_delay(15, {"Status": 1, "RemoteStartReady": True}) == 15
+    assert compute_next_poll_delay(15, {"Status": 7, "DeepSleep": True}) == 60
+    assert compute_next_poll_delay(15, {"Status": 7}) == 15
+
+    assert compute_next_poll_delay(15, consecutive_errors=1) == 15
+    assert compute_next_poll_delay(15, consecutive_errors=2) == 30
+    assert compute_next_poll_delay(15, consecutive_errors=3) == 60
+    assert compute_next_poll_delay(15, consecutive_errors=4) == 120
+    assert compute_next_poll_delay(15, consecutive_errors=5) == 240
+    assert compute_next_poll_delay(15, consecutive_errors=6) == 300
+    assert compute_next_poll_delay(15, consecutive_errors=10) == 300
+
+    async def _check_session():
+        session = await api._get_session()
+        try:
+            assert session.connector is not None
+            assert session.connector.force_close is True
+        finally:
+            await session.close()
+
+    asyncio.run(_check_session())
+
+

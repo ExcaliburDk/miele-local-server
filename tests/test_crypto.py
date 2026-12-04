@@ -35,6 +35,7 @@ def test_aes_cbc_round_trip():
         date="Thu, 01 Jan 1970 02:09:22 GMT",
         body=provider.pad_body_str(json.dumps({"ProcessAction": 1})),
     )
+    assert headers["Connection"] == "close"
     iv = provider.iv_from_auth_header(headers["Authorization"])
     padded = provider.pad_body_str(json.dumps({"ProcessAction": 1}))
     encrypted = provider.encrypt_payload(padded, iv)

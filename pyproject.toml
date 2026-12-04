@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "miele-local"
-version = "1.0.0"
+version = "1.1.0"
 description = "Miele Local - Encrypted local REST API and Web UI for Miele@home appliances"
 readme = "README.md"
 requires-python = ">=3.11"

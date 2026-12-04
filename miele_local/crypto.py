@@ -199,6 +199,7 @@ class MieleCryptoProvider:
             "Authorization": f"MieleH256 {self.provisioningInfo.groupid}:{signature}",
             "Date": date,
             "Accept": accept_header,
+            "Connection": "close",
         }
         return headers, signature
 
@@ -280,7 +281,10 @@ class MieleCryptoProvider:
         req_timeout = aiohttp.ClientTimeout(total=timeout or self.request_timeout)
         owns_session = session is None
         if owns_session:
-            session = aiohttp.ClientSession(timeout=req_timeout)
+            session = aiohttp.ClientSession(
+                connector=aiohttp.TCPConnector(force_close=True),
+                timeout=req_timeout,
+            )
 
         try:
             async with session.request(
