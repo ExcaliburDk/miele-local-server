@@ -28,6 +28,8 @@ fi
 
 WORK_DIR="${WORK_DIR:-/tmp/miele-local-update.$$}"
 ARCHIVE_FILE="$WORK_DIR/source.tar.gz"
+DOCKER_HOME="$WORK_DIR/docker-home"
+mkdir -p "$DOCKER_HOME/.docker"
 
 cleanup() {
     rm -rf "$WORK_DIR"
@@ -40,7 +42,7 @@ fail() {
 }
 
 SUDO=""
-if docker info >/dev/null 2>&1; then
+if HOME="$DOCKER_HOME" DOCKER_CONFIG="$DOCKER_HOME/.docker" docker info >/dev/null 2>&1; then
     SUDO=""
 elif command -v sudo >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
     SUDO="sudo"
@@ -52,7 +54,7 @@ docker_cmd() {
     if [ -n "$SUDO" ]; then
         sudo docker "$@"
     else
-        docker "$@"
+        HOME="$DOCKER_HOME" DOCKER_CONFIG="$DOCKER_HOME/.docker" docker "$@"
     fi
 }
 
@@ -113,7 +115,15 @@ fi
 [ -f "$PROJECT_DIR/Dockerfile" ] || fail "Dockerfile not found in $PROJECT_DIR"
 
 echo "Building Docker image: $IMAGE_NAME..."
-docker_cmd build --no-cache -t "$IMAGE_NAME" "$PROJECT_DIR"
+if ! docker_cmd build --no-cache -t "$IMAGE_NAME" "$PROJECT_DIR"; then
+    if [ -z "$SUDO" ] && command -v sudo >/dev/null 2>&1; then
+        echo "Retrying Docker commands with sudo..."
+        SUDO="sudo"
+        docker_cmd build --no-cache -t "$IMAGE_NAME" "$PROJECT_DIR"
+    else
+        exit 1
+    fi
+fi
 
 for old_name in "$CONTAINER_NAME" "miele-local" "Miele-Local-Server"; do
     if docker_cmd ps -a --format '{{.Names}}' | grep -qx "$old_name"; then

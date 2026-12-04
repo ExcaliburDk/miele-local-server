@@ -2,6 +2,7 @@
 
 import asyncio
 import binascii
+import inspect
 import json
 import logging
 import os
@@ -49,11 +50,14 @@ def get_api_key(
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(
-        title="Miele Local",
-        description="Local REST API, Web UI, and SSE event stream for Miele@home appliances",
-        version=__version__,
-    )
+    app_kwargs: Dict[str, Any] = {
+        "title": "Miele Local",
+        "description": "Local REST API, Web UI, and SSE event stream for Miele@home appliances",
+        "version": __version__,
+    }
+    if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+        app_kwargs["telemetry"] = {"tracing": False, "metrics": False, "logs": False}
+    app = FastAPI(**app_kwargs)
     if API_KEYS:
         logger.info("API authentication enabled (%d key(s) configured)", len(API_KEYS))
     else:

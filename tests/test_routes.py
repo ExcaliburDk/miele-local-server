@@ -278,3 +278,10 @@ def test_compute_next_poll_delay_and_force_close(client_and_api):
     asyncio.run(_check_session())
 
 
+def test_fastapi_native_telemetry_disabled_if_supported(client_and_api):
+    client, _, _ = client_and_api
+    native_telemetry = getattr(client.app, "_native_telemetry", None)
+    if native_telemetry is not None:
+        assert native_telemetry.enabled() is False
+
+
