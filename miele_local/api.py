@@ -48,7 +48,7 @@ def compute_next_poll_delay(
         Status.Paused.value,
         Status.Programmed.value,
     ):
-        return min(5, max(3, base))
+        return max(15, base)
 
     if state.get("DeepSleep"):
         return max(60, base)
@@ -82,6 +82,7 @@ class MieleLocalAPI:
         self.last_update: Optional[float] = None
         self.is_shutting_down = False
         self._session: Optional[aiohttp.ClientSession] = None
+        self._ident_cache: Dict[int, Dict[str, Any]] = {}
         self.change_tracker = {"polls_completed": 0, "state_changes": 0, "errors": 0}
 
     def _get_lock(self, device_id: int) -> asyncio.Lock:
@@ -288,18 +289,25 @@ class MieleLocalAPI:
         provider: MieleCryptoProvider,
         session: aiohttp.ClientSession,
         route: str,
+        force_ident: bool = False,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], str, bool]:
-        """Fetch /State and /Ident, handling Miele XKM deep-sleep 404 and route changes."""
+        """Fetch /State (and cached or initial /Ident), handling deep-sleep 404 and route changes."""
         did = app["device_id"]
         try:
             state_bytes, _, _ = await provider.send_http_request(
                 "GET", app["host"], f"Devices/{route}/State", session=session
             )
-            ident_bytes, _, _ = await provider.send_http_request(
-                "GET", app["host"], f"Devices/{route}/Ident", session=session
-            )
             raw_state = json.loads(state_bytes.decode("utf-8")) if state_bytes else {}
-            raw_ident = json.loads(ident_bytes.decode("utf-8")) if ident_bytes else {}
+            cached_ident = None if force_ident else self._ident_cache.get(did)
+            if cached_ident:
+                raw_ident = dict(cached_ident)
+            else:
+                ident_bytes, _, _ = await provider.send_http_request(
+                    "GET", app["host"], f"Devices/{route}/Ident", session=session
+                )
+                raw_ident = json.loads(ident_bytes.decode("utf-8")) if ident_bytes else {}
+                if raw_ident:
+                    self._ident_cache[did] = dict(raw_ident)
             return raw_state, raw_ident, route, False
         except MieleLocalError as exc:
             if exc.status_code != 404:
@@ -326,6 +334,7 @@ class MieleLocalAPI:
             if isinstance(dev_map, dict) and dev_map:
                 new_route = next(iter(dev_map.keys()))
                 if new_route != route:
+                    self._ident_cache.pop(did, None)
                     self.state_manager.update_appliance_metadata(did, device_route=new_route)
                     state_bytes, _, _ = await provider.send_http_request(
                         "GET", app["host"], f"Devices/{new_route}/State", session=session
@@ -335,6 +344,8 @@ class MieleLocalAPI:
                     )
                     raw_state = json.loads(state_bytes.decode("utf-8")) if state_bytes else {}
                     raw_ident = json.loads(ident_bytes.decode("utf-8")) if ident_bytes else {}
+                    if raw_ident:
+                        self._ident_cache[did] = dict(raw_ident)
                     return raw_state, raw_ident, new_route, False
 
             if isinstance(dev_map, dict) and not dev_map and (
@@ -362,7 +373,7 @@ class MieleLocalAPI:
 
             try:
                 raw_state, raw_ident, route, is_sleeping = await self._fetch_state_and_ident(
-                    app, provider, session, route
+                    app, provider, session, route, force_ident=interview
                 )
                 now_iso = datetime.datetime.now(tz=datetime.timezone.utc).isoformat()
                 if is_sleeping:

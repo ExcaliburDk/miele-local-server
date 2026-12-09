@@ -253,7 +253,9 @@ def test_compute_next_poll_delay_and_force_close(client_and_api):
     from miele_local.api import compute_next_poll_delay
 
     _, api, _ = client_and_api
-    assert compute_next_poll_delay(15, {"Status": 5}) == 5
+    assert compute_next_poll_delay(15, {"Status": 5}) == 15
+    assert compute_next_poll_delay(5, {"Status": 5}) == 15
+    assert compute_next_poll_delay(30, {"Status": 5}) == 30
     assert compute_next_poll_delay(15, {"Status": 1, "DeepSleep": False}) == 60
     assert compute_next_poll_delay(15, {"Status": 1, "RemoteStartReady": True}) == 15
     assert compute_next_poll_delay(15, {"Status": 7, "DeepSleep": True}) == 60
@@ -276,6 +278,33 @@ def test_compute_next_poll_delay_and_force_close(client_and_api):
             await session.close()
 
     asyncio.run(_check_session())
+
+
+def test_ident_is_cached_across_regular_polls(client_and_api):
+    client, api, did = client_and_api
+    api.state_manager.update_appliance_metadata(did, dop2_supported=0)
+    calls = []
+
+    async def fake_send(method, host, resource_path, **kwargs):
+        calls.append(resource_path)
+        if resource_path.endswith("/State"):
+            return b'{"Status": 5, "ProgramID": 190}', 200, {}
+        if resource_path.endswith("/Ident"):
+            return b'{"DeviceType": 1, "DeviceIdentLabel": {"TechType": "WSF363"}}', 200, {}
+        raise AssertionError(f"Unexpected path: {resource_path}")
+
+    with patch("miele_local.crypto.MieleCryptoProvider.send_http_request", side_effect=fake_send):
+        r1 = client.post(f"/devices/{did}/refresh")
+        assert r1.status_code == 200
+        r2 = client.post(f"/devices/{did}/refresh")
+        assert r2.status_code == 200
+
+    assert calls == [
+        "Devices/000123456789/State",
+        "Devices/000123456789/Ident",
+        "Devices/000123456789/State",
+    ]
+    assert api.get_device_view(did)["tech_type"] == "WSF363"
 
 
 def test_fastapi_native_telemetry_disabled_if_supported(client_and_api):
