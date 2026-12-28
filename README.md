@@ -39,13 +39,17 @@ See [ISSUES_ADDRESSED.md](ISSUES_ADDRESSED.md) for a detailed breakdown of issue
 - **Permanent Run Log & KPIs**: Automatically detects and records finished, aborted, and failed cycles across appliances (`/devices/{id}/statistics`, `/statistics`) with program counts, hourly usage histograms, and interactive Chart.js timelines (`/devices/{id}/history`).
 - **Custom Program Energy & Water Estimates**: For appliances without DOP2 energy sensors (such as WSF363 / EK057), save, edit, or delete per-program estimated `kWh` and `L` (`/devices/{id}/program-estimates`) directly from the Statistics sheet.
 
-### Resilient XKM LAN Protocol & Diagnostics
+### Resilient XKM LAN Protocol, Push & Auto-Discovery
+- **Real-Time SuperVision Push Listener**: Emulates a local Miele peer (`_mieleathome._tcp.local.` / `_mielesemiprof._tcp.local.`) so appliances push encrypted state/door/light updates immediately to the dashboard and SSE stream without waiting for the next poll.
+- **LAN Auto-Discovery & Automatic IP Recovery**: Browse `_mieleathome._tcp` / `_mielesemiprof._tcp` (with optional `/24` HTTP header fallback via `GET /discover` or the **🔍 Scan LAN** button in the Add modal), and automatically recover when an appliance changes IP across subnets/DHCP leases.
 - **XKM Wi-Fi Module Friendly Polling**: Caches `/Ident` metadata across polls, enforces `Connection: close` per request to avoid XKM connection exhaustion, and uses adaptive polling (`>=15s` while active, `60s` in standby/off, `300s` offline backoff).
+- **Remaining Time & Remote Control Unpacking**: Exposes `FullRemoteControl`, `SmartGridEnabled`, `MobileStartEnabled`, clean idle gating (`IsIdle`), and smoothed `RemainingEstimated` countdown when a Miele appliance freezes its reported remaining minutes.
 - **Deep Sleep vs. Key Mismatch Detection**: Distinguishes genuine appliance deep sleep (`HTTP 200 {}` on `/Devices`) from overwritten keys (`HTTP 404` on `/Devices`) and offers one-click recovery guidance in the UI.
 - **Alerts, Consumables & DOP2 Inspector**: Probe appliance alerts & consumables (`/devices/{id}/consumables`) and inspect DOP2 trees or individual unit/attribute leaves (`/devices/{id}/dop2`, `/devices/{id}/dop2/{unit}/{attribute}`).
 
-### API, Events & Legacy Compatibility
+### API, Prometheus Metrics & Legacy Compatibility
 - **FastAPI + Interactive Swagger UI (`/docs`)**: Clean typed REST endpoints, optional Bearer/API key auth, mDNS/Zeroconf discovery (`_miele-local._tcp.local.`), SQLite persistence (`/data/miele-local.db`), and automatic state history retention pruning (`PURGE_DAYS`).
+- **Prometheus Metrics (`GET /metrics`)**: Native Prometheus `0.0.4` exposition endpoint for server health, status/error gauges, remaining/elapsed minutes, temperatures, spin speed, remote-start flags, and cumulative energy/water totals.
 - **Real-Time SSE (`/events`, `/events/devices`)**: Push state and status changes instantaneously to integrations and dashboards.
 - **100% Backward Compatible**: Supports legacy `MieleRESTServer` endpoints (`/generate-summary`, `/endpoints`, `/start`, `/wakeup`, `/walkdop2tree`, `/dop2leaf`, `/dop2setting`, `/command`).
 

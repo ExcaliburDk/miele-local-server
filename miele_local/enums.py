@@ -84,6 +84,28 @@ class Status(IntEnum):
     SuperCoolSuperFreeze = 146
 
 
+# Status values representing idle / non-running states where live cycle countdowns are stale.
+IDLE_STATUSES = frozenset(
+    {
+        Status.NoUse.value,
+        Status.Off.value,
+        Status.On.value,
+        Status.Failure.value,
+        Status.Idle.value,
+        Status.Service.value,
+        Status.Default.value,
+        Status.Lock.value,
+        255,
+    }
+)
+
+# mDNS service types announced by Miele@home and Miele semi-professional appliances.
+MIELE_SERVICE_TYPES = (
+    "_mieleathome._tcp.local.",
+    "_mielesemiprof._tcp.local.",
+)
+
+
 class DryingStep(IntEnum):
     ExtraDry = 0
     NormalPlus = 1

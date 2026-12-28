@@ -314,3 +314,49 @@ def test_fastapi_native_telemetry_disabled_if_supported(client_and_api):
         assert native_telemetry.enabled() is False
 
 
+def test_metrics_discover_and_status_fields(client_and_api):
+    from miele_local.discovery import DiscoveredAppliance
+
+    client, api, did = client_and_api
+
+    r_status = client.get("/status")
+    assert r_status.status_code == 200
+    st_json = r_status.json()
+    assert "push_events" in st_json
+    assert "ip_recoveries" in st_json
+    assert "push_listener" in st_json
+    assert "discovery" in st_json
+
+    r_metrics = client.get("/metrics")
+    assert r_metrics.status_code == 200
+    assert "text/plain" in r_metrics.headers["content-type"]
+    body = r_metrics.text
+    assert "miele_server_info" in body
+    assert 'miele_appliance_status_code{device_id="' + str(did) + '"' in body
+    assert "miele_appliance_temperature_celsius" in body
+    assert "miele_appliance_remote_start_capable" in body
+
+    fake_found = [
+        DiscoveredAppliance(
+            ip="10.0.20.13",
+            port=80,
+            hostname="Miele-001D63FFFE123456.local.",
+            service_type="_mieleathome._tcp.local.",
+            instance_name="Miele WSF363._mieleathome._tcp.local.",
+            tech_type="WSF363",
+            group_id="8E156D44B8587D36",
+            device_type=1,
+            pairing=False,
+            discovery_method="mdns",
+        )
+    ]
+    with patch.object(api, "discover_appliances", AsyncMock(return_value=fake_found)):
+        r_disc = client.get("/discover?timeout=1.5&scan_subnets=true")
+        assert r_disc.status_code == 200
+        d_json = r_disc.json()
+        assert d_json["count"] == 1
+        assert d_json["appliances"][0]["ip"] == "10.0.20.13"
+        assert d_json["appliances"][0]["tech_type"] == "WSF363"
+
+
+

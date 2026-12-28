@@ -104,3 +104,76 @@ def test_state_manager_crud_and_history(tmp_path):
 
     assert mgr.delete_appliance(did) is True
     assert mgr.get_appliance(did) is None
+
+
+def test_remote_enable_unpacking_idle_gating_and_remaining_estimator():
+    from miele_local.state import RemainingTimeEstimator
+
+    # RemoteEnable [RemoteStatus=15, RemoteStatusBitmask=2 (SmartGrid), FullRemoteControl=1]
+    idle_summary = build_annotated_summary(
+        {
+            "Status": 1,  # Off -> IDLE_STATUSES
+            "ProgramID": 24,
+            "ProgramPhase": 0,
+            "RemainingTime": [1, 10],
+            "ElapsedTime": [0, 5],
+            "StartTime": [0, 15],
+            "RemoteEnable": [15, 2, 1],
+        },
+        {"DeviceType": 1},
+    )
+    assert idle_summary["IsIdle"] is True
+    assert idle_summary["RemainingMinutes"] == -1
+    assert idle_summary["ElapsedMinutes"] == -1
+    assert idle_summary["Progress"] == "-1"
+    assert idle_summary["ProgressPercent"] == 0.0
+    assert idle_summary["StartDelayMinutes"] == 0
+    assert idle_summary["FullRemoteControl"] is True
+    assert idle_summary["SmartGridEnabled"] is True
+    assert idle_summary["MobileStartEnabled"] is True
+    assert idle_summary["RemoteStartCapable"] is True
+
+    # RemoteStatus=7 only (no MobileStart bit 8) + RemoteStatusBitmask=0 -> MobileStartEnabled False
+    partial_remote = build_annotated_summary(
+        {
+            "Status": 4,
+            "RemainingTime": [0, 0],
+            "ElapsedTime": [0, 0],
+            "RemoteEnable": [7, 0, 0],
+        },
+        {"DeviceType": 1},
+    )
+    assert partial_remote["IsIdle"] is False
+    assert partial_remote["FullRemoteControl"] is False
+    assert partial_remote["SmartGridEnabled"] is False
+    assert partial_remote["MobileStartEnabled"] is False
+
+    # Frozen RemainingTime countdown estimator
+    est = RemainingTimeEstimator()
+    s1 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 10, "ProgressPercent": 16.7}
+    est.process(1, s1, timestamp=1000.0)
+    assert s1["RemainingEstimated"] is False
+
+    # Poll 2 & 3 stay frozen at 50 even after 120s
+    s2 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 11, "ProgressPercent": 18.0}
+    est.process(1, s2, timestamp=1060.0)
+    assert s2["RemainingEstimated"] is False
+
+    s3 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 12, "ProgressPercent": 19.4}
+    est.process(1, s3, timestamp=1120.0)
+    assert s3["RemainingMinutes"] == 48
+    assert s3["RemainingEstimated"] is True
+    assert s3["RemainingTime"] == [0, 48]
+
+    # Real drop to 47 resets estimation flag
+    s4 = {"Status": 5, "RemainingMinutes": 47, "ElapsedMinutes": 13, "ProgressPercent": 21.7}
+    est.process(1, s4, timestamp=1180.0)
+    assert s4["RemainingMinutes"] == 47
+    assert s4["RemainingEstimated"] is False
+
+    # Exceeding hold cap (>180s frozen) stops estimating
+    s5 = {"Status": 5, "RemainingMinutes": 47, "ElapsedMinutes": 17, "ProgressPercent": 25.0}
+    est.process(1, s5, timestamp=1400.0)
+    assert s5["RemainingMinutes"] == 47
+    assert s5["RemainingEstimated"] is False
+

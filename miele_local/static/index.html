@@ -1139,6 +1139,7 @@
             <a href="/api">API Info</a>
             <a href="/docs">Swagger / OpenAPI</a>
             <a href="/devices">Devices JSON</a>
+            <a href="/metrics">Prometheus Metrics</a>
             <a href="/generate-summary">Legacy Summary</a>
         </div>
         <div>
@@ -1162,6 +1163,20 @@
                 <p style="font-size:13px; color:var(--m3-on-surface-variant);">
                     Choose <strong>one</strong> of the methods below to connect an appliance:
                 </p>
+
+                <div class="sheet-section" style="padding:12px 14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <button class="m3-btn-tonal m3-btn-sm" id="btn-scan-lan" type="button">🔍 Scan LAN</button>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--m3-on-surface-variant); cursor:pointer;">
+                                <input type="checkbox" id="discover-scan-subnets">
+                                Also probe /24 subnets
+                            </label>
+                        </div>
+                        <span id="discover-status" style="font-size:12px; color:var(--m3-on-surface-variant);">Auto-find Miele IP via mDNS</span>
+                    </div>
+                    <div id="discover-results" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
+                </div>
 
                 <div class="tabs" id="add-tabs">
                     <button class="tab-btn active" data-addtab="cloud">Keep Official App</button>
@@ -1612,6 +1627,7 @@
         let activeFilter = "all";
         let serverVersion = "1.2.0";
         let lastServerUpdate = null;
+        let serverPushStatus = null;
         let eventSource = null;
         let chartJsLoaded = false;
         let historyChart = null;
@@ -1779,6 +1795,7 @@
             const parts = [`${devices.length} ${devices.length === 1 ? "appliance" : "appliances"}`];
             if (activeCnt > 0) parts.push(`${activeCnt} running`);
             if (errCnt > 0) parts.push(`⚠️ ${errCnt} offline`);
+            if (serverPushStatus && serverPushStatus.running) parts.push("📡 Push");
             if (lastServerUpdate) {
                 parts.push(`Updated ${new Date(lastServerUpdate * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
             }
@@ -1900,10 +1917,11 @@
 
                 const pct = activeCycle ? Math.max(0, Math.min(100, Number(st.ProgressPercent || 0))) : 0;
                 const rem = activeCycle ? st.RemainingMinutes : null;
+                const remLabel = rem > 0 ? (st.RemainingEstimated ? "~" + formatDuration(rem) : formatDuration(rem)) : "";
                 const eta = formatFinishEta(rem);
 
                 const rightMain = activeCycle
-                    ? (rem > 0 ? formatDuration(rem) : `${pct}%`)
+                    ? (rem > 0 ? remLabel : `${pct}%`)
                     : statusText;
                 const rightSub = activeCycle && rem > 0
                     ? `${pct}%${eta ? " · ~" + eta : ""}`
@@ -1916,6 +1934,8 @@
                 metricChips.push(`<span class="source-tag ${d.last_error ? "err" : "ok"}">${d.last_error ? "🔴 Offline" : "🟢 Online"}</span>`);
                 metricChips.push(`<span class="source-tag local">${st.SignalDoor ? "🚪 Door Open" : "🔒 Door Closed"}</span>`);
                 if (st.RemoteStartReady) metricChips.push(`<span class="source-tag local">▶ Remote Ready</span>`);
+                if (st.MobileStartEnabled) metricChips.push(`<span class="source-tag local">📱 Mobile Start</span>`);
+                if (st.SmartGridEnabled) metricChips.push(`<span class="source-tag local">⚡ SmartGrid</span>`);
                 if (!offOrIdle) {
                     if (st.CurrentTemperature != null) metricChips.push(`<span>🌡 ${st.CurrentTemperature}°C</span>`);
                     if (st.TargetTemperatureValue != null) metricChips.push(`<span>🎯 ${st.TargetTemperatureValue}°C</span>`);
@@ -1975,7 +1995,7 @@
                                                 ${escapeHtml(progName || d.decoded_device_type || statusText)}
                                             </div>
                                         </div>
-                                        ${activeCycle ? `<div style="font-size:14px; font-weight:700; color:var(--m3-running);">${pct}%${rem > 0 ? " · " + formatDuration(rem) + " left" : ""}</div>` : ""}
+                                        ${activeCycle ? `<div style="font-size:14px; font-weight:700; color:var(--m3-running);">${pct}%${rem > 0 ? " · " + remLabel + " left" : ""}</div>` : ""}
                                     </div>
                                     ${activeCycle || pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
                                     <div class="controls-row">
@@ -2013,6 +2033,7 @@
                     const st = await statusResp.json();
                     serverVersion = st.version || "1.2.0";
                     lastServerUpdate = st.last_update || null;
+                    serverPushStatus = st.push_listener || null;
                     document.getElementById("version-number").textContent = "v" + serverVersion;
                     document.getElementById("footer-version").textContent = "v" + serverVersion;
                     document.getElementById("home-name").textContent = st.home_name || "Miele Local Server";
@@ -2111,6 +2132,50 @@
         function closeAddModal() {
             document.getElementById("add-modal").classList.remove("open");
         }
+
+        let lastDiscoveredAppliances = [];
+        function applyDiscoveredAppliance(idx) {
+            const item = lastDiscoveredAppliances[idx];
+            if (!item) return;
+            const slugBase = (item.tech_type || "miele").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "miele";
+            const name = item.tech_type ? `Miele ${item.tech_type}` : `Miele ${item.ip}`;
+            openAddModal(null, { host: item.ip, endpoint: slugBase, name });
+            document.getElementById("discover-status").textContent = `Prefilled IP ${item.ip} (${item.discovery_method || "lan"})`;
+        }
+
+        document.getElementById("btn-scan-lan").addEventListener("click", async () => {
+            const btn = document.getElementById("btn-scan-lan");
+            const statusEl = document.getElementById("discover-status");
+            const resEl = document.getElementById("discover-results");
+            const scanSubnets = document.getElementById("discover-scan-subnets").checked;
+            btn.disabled = true;
+            statusEl.textContent = scanSubnets ? "Scanning mDNS & /24 subnets…" : "Scanning mDNS…";
+            resEl.innerHTML = "";
+            try {
+                const resp = await fetch(`/discover?timeout=3.0&scan_subnets=${scanSubnets ? "true" : "false"}`);
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    statusEl.textContent = data.detail || "Discovery failed";
+                    return;
+                }
+                lastDiscoveredAppliances = data.appliances || [];
+                if (!lastDiscoveredAppliances.length) {
+                    statusEl.textContent = scanSubnets
+                        ? "No Miele appliances found on LAN."
+                        : "None via mDNS — try checking 'Also probe /24 subnets'.";
+                    return;
+                }
+                statusEl.textContent = `Found ${lastDiscoveredAppliances.length} appliance(s) — click to prefill:`;
+                resEl.innerHTML = lastDiscoveredAppliances.map((item, idx) => {
+                    const label = [item.tech_type || "Miele", item.ip, item.discovery_method === "http_probe" ? "HTTP" : "mDNS"].join(" · ");
+                    return `<button type="button" class="m3-chip" onclick="applyDiscoveredAppliance(${idx})">${escapeHtml(label)}</button>`;
+                }).join("");
+            } catch (err) {
+                statusEl.textContent = "Discovery request error";
+            } finally {
+                btn.disabled = false;
+            }
+        });
         function openSuccessModal(device, provisioningInfo = null, subtitleText = null) {
             lastSuccessDevice = device;
             lastProvisioningInfo = provisioningInfo;
@@ -2510,7 +2575,8 @@
                 items.push(["Program", progLabel || "—"]);
                 if (phaseLabel) items.push(["Phase", phaseLabel]);
                 if (activeCycle && st.RemainingMinutes != null) {
-                    items.push(["Remaining", formatDuration(st.RemainingMinutes)]);
+                    const remTxt = formatDuration(st.RemainingMinutes) + (st.RemainingEstimated ? " (est.)" : "");
+                    items.push(["Remaining", remTxt]);
                 }
                 if (activeCycle && st.ProgressPercent != null && st.ProgressPercent > 0) {
                     items.push(["Progress", `${st.ProgressPercent}%`]);
@@ -2527,6 +2593,12 @@
             }
             if (st.RemoteStartReady) {
                 items.push(["Remote Start", "Ready"]);
+            }
+            if (st.MobileStartEnabled != null) {
+                items.push(["Mobile Start", st.MobileStartEnabled ? "Enabled" : "Disabled"]);
+            }
+            if (st.SmartGridEnabled != null) {
+                items.push(["SmartGrid", st.SmartGridEnabled ? "Enabled" : "Disabled"]);
             }
 
             document.getElementById("modal-telemetry").innerHTML = items.map(([label, val]) => `

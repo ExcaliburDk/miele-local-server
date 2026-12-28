@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from .database import ensure_schema_and_migrate
 from .enums import (
+    IDLE_STATUSES,
     DeviceType,
     DryingStep,
     ProgramPhase,
@@ -90,11 +91,15 @@ def build_annotated_summary(
     if "DryingStep" in merged and merged["DryingStep"] is not None:
         merged["DecodedDryingStep"] = decode_enum(DryingStep, merged.get("DryingStep"))
 
+    status_val = merged.get("Status")
+    is_idle = status_val is None or (isinstance(status_val, int) and status_val in IDLE_STATUSES)
+    merged["IsIdle"] = is_idle
+
     elapsed = _tuple_to_minutes(merged.get("ElapsedTime"))
     remaining = _tuple_to_minutes(merged.get("RemainingTime"))
     start_delay = _tuple_to_minutes(merged.get("StartTime"))
 
-    if elapsed is not None and remaining is not None:
+    if not is_idle and elapsed is not None and remaining is not None:
         total = elapsed + remaining
         progress = 0.0 if total < 1 else round(elapsed / total, 4)
         merged["RemainingMinutes"] = remaining
@@ -104,10 +109,11 @@ def build_annotated_summary(
     else:
         merged["RemainingMinutes"] = -1
         merged["ElapsedMinutes"] = -1
-        merged["Progress"] = -1
+        merged["Progress"] = "-1" if is_idle else -1
         merged["ProgressPercent"] = 0.0
 
-    merged["StartDelayMinutes"] = start_delay if start_delay is not None else 0
+    merged["RemainingEstimated"] = False
+    merged["StartDelayMinutes"] = 0 if is_idle else (start_delay if start_delay is not None else 0)
 
     temps_c = _decode_temperatures(merged.get("Temperature"))
     target_temps_c = _decode_temperatures(merged.get("TargetTemperature"))
@@ -117,17 +123,42 @@ def build_annotated_summary(
     merged["TargetTemperatureValue"] = next((t for t in target_temps_c if t is not None), None)
 
     remote_enable = merged.get("RemoteEnable")
-    if isinstance(remote_enable, list) and len(remote_enable) >= 1:
+    remote_status = merged.get("RemoteStatus")
+    has_re_list = isinstance(remote_enable, list) and len(remote_enable) >= 1
+    if has_re_list and isinstance(remote_enable[0], int) and not isinstance(remote_enable[0], bool):
         re_code = remote_enable[0]
         merged["DecodedRemoteControl"] = decode_enum(RemoteControl, re_code)
-        re_capable = (re_code == RemoteControl.Full.value) or (
-            len(remote_enable) >= 3 and bool(remote_enable[2])
-        )
+        full_remote_control: Optional[bool] = re_code != 0
     else:
+        re_code = None
         merged["DecodedRemoteControl"] = "Unknown"
-        re_capable = False
+        full_remote_control = None
 
-    status_val = merged.get("Status")
+    smart_grid: Optional[bool] = None
+    if (
+        has_re_list
+        and len(remote_enable) >= 2
+        and isinstance(remote_enable[1], int)
+        and not isinstance(remote_enable[1], bool)
+    ):
+        smart_grid = bool(remote_enable[1])
+
+    mobile_start: Optional[bool] = None
+    if (
+        has_re_list
+        and len(remote_enable) >= 3
+        and isinstance(remote_enable[2], int)
+        and not isinstance(remote_enable[2], bool)
+    ):
+        mobile_start = bool(remote_enable[2])
+    elif isinstance(remote_status, dict) and "IsActivated" in remote_status:
+        mobile_start = remote_status.get("IsActivated") is True
+
+    merged["FullRemoteControl"] = full_remote_control
+    merged["SmartGridEnabled"] = smart_grid
+    merged["MobileStartEnabled"] = mobile_start
+
+    re_capable = (re_code == RemoteControl.Full.value) or (mobile_start is True)
     prog_type = merged.get("ProgramType")
     prog_id = merged.get("ProgramID") or 0
     # Issue #27 fix: ovens & washers with an armed timer have Status=WaitingToStart(4)/Programmed(3)
@@ -144,6 +175,109 @@ def build_annotated_summary(
     return merged
 
 
+class RemainingTimeEstimator:
+    """Detect frozen /State RemainingTime counters and count down locally until real values resume."""
+
+    RUNNING_STATUS = Status.Running.value
+    PAUSED_STATUSES = frozenset({Status.Paused.value, Status.Abort.value})
+    FROZEN_HOLD_SECONDS = 180.0
+    FROZEN_MIN_POLLS = 2
+
+    def __init__(self) -> None:
+        self._trackers: Dict[int, Dict[str, Any]] = {}
+
+    def clear(self, device_id: int) -> None:
+        self._trackers.pop(device_id, None)
+
+    def process(
+        self,
+        device_id: int,
+        summary: Dict[str, Any],
+        timestamp: Optional[float] = None,
+    ) -> None:
+        now = timestamp if timestamp is not None else time.time()
+        status = summary.get("Status")
+        rem = summary.get("RemainingMinutes")
+        elap = summary.get("ElapsedMinutes")
+
+        if status != self.RUNNING_STATUS and status not in self.PAUSED_STATUSES:
+            self._trackers.pop(device_id, None)
+            summary["RemainingEstimated"] = False
+            return
+
+        if (
+            not isinstance(rem, (int, float))
+            or isinstance(rem, bool)
+            or rem < 0
+            or not isinstance(elap, (int, float))
+            or isinstance(elap, bool)
+            or elap < 0
+        ):
+            self._trackers.pop(device_id, None)
+            summary["RemainingEstimated"] = False
+            return
+
+        rem_val = int(rem)
+        elap_val = int(elap)
+        is_running = status == self.RUNNING_STATUS
+        prev = self._trackers.get(device_id)
+
+        if not prev or prev["rem"] != rem_val or prev["elap"] != elap_val:
+            is_first_zero_pair = prev is None and elap_val == 0 and rem_val > 0
+            self._trackers[device_id] = {
+                "rem": rem_val,
+                "elap": elap_val,
+                "last_ts": now,
+                "observed_running_s": 0.0,
+                "total_running_s": 0.0,
+                "polls": 0,
+                "last_running": is_running,
+                "first_pair": is_first_zero_pair,
+                "estimated": False,
+            }
+            summary["RemainingEstimated"] = False
+            return
+
+        dt = max(0.0, now - prev["last_ts"])
+        if prev["last_running"]:
+            prev["observed_running_s"] += dt
+            prev["total_running_s"] += dt
+        prev["last_ts"] = now
+        prev["last_running"] = is_running
+        if is_running:
+            prev["polls"] += 1
+
+        if (
+            not prev["estimated"]
+            and prev["first_pair"]
+            and is_running
+            and prev["polls"] >= self.FROZEN_MIN_POLLS
+            and prev["observed_running_s"] >= self.FROZEN_HOLD_SECONDS
+        ):
+            prev["estimated"] = True
+
+        if not prev["estimated"]:
+            summary["RemainingEstimated"] = False
+            return
+
+        ran_mins = int(prev["total_running_s"] // 60)
+        est_rem = max(0, prev["rem"] - ran_mins)
+        est_elap = prev["elap"] + ran_mins
+        total_m = est_elap + est_rem
+        if est_rem == 0 and status in (self.RUNNING_STATUS, Status.Paused.value):
+            pct = 99.0
+        elif total_m < 1:
+            pct = 0.0
+        else:
+            pct = round((est_elap / total_m) * 100.0, 1)
+
+        summary["RemainingMinutes"] = est_rem
+        summary["ElapsedMinutes"] = est_elap
+        summary["ProgressPercent"] = pct
+        summary["Progress"] = str(round(pct / 100.0, 4))
+        summary["RemainingEstimated"] = True
+
+
 class ApplianceStateManager:
     """Manages persistent appliance records, live state cache, and SQLite history."""
 
@@ -155,6 +289,7 @@ class ApplianceStateManager:
         self.current_state: Dict[int, Dict[str, Any]] = {}
         self.last_saved_bucket: Dict[int, str] = {}
         self.last_state_fingerprint: Dict[int, str] = {}
+        self.remaining_estimator = RemainingTimeEstimator()
         self.reload_appliances()
         self._load_latest_history()
         self._backfill_missing_run_estimates()
@@ -310,6 +445,7 @@ class ApplianceStateManager:
         self.current_state.pop(device_id, None)
         self.last_saved_bucket.pop(device_id, None)
         self.last_state_fingerprint.pop(device_id, None)
+        self.remaining_estimator.clear(device_id)
         self.reload_appliances()
         return deleted
 
@@ -319,6 +455,7 @@ class ApplianceStateManager:
         Returns True if the meaningful state changed compared to the previous reading.
         """
         ts = timestamp or time.time()
+        self.remaining_estimator.process(device_id, summary, timestamp=ts)
         dt = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
         bucket = dt.strftime("%Y%m%d%H%M") + f"{(dt.second // 10) * 10:02d}"
 
@@ -328,6 +465,7 @@ class ApplianceStateManager:
             "ProgramID": summary.get("ProgramID"),
             "ProgramPhase": summary.get("ProgramPhase"),
             "RemainingMinutes": summary.get("RemainingMinutes"),
+            "RemainingEstimated": summary.get("RemainingEstimated"),
             "CurrentTemperature": summary.get("CurrentTemperature"),
             "TargetTemperatureValue": summary.get("TargetTemperatureValue"),
             "SignalDoor": summary.get("SignalDoor"),
@@ -335,6 +473,9 @@ class ApplianceStateManager:
             "SignalFailure": summary.get("SignalFailure"),
             "Light": summary.get("Light"),
             "StandbyState": summary.get("StandbyState"),
+            "FullRemoteControl": summary.get("FullRemoteControl"),
+            "SmartGridEnabled": summary.get("SmartGridEnabled"),
+            "MobileStartEnabled": summary.get("MobileStartEnabled"),
         }
         fingerprint = json.dumps(fingerprint_fields, sort_keys=True)
         changed = self.last_state_fingerprint.get(device_id) != fingerprint
