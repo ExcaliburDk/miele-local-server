@@ -49,7 +49,11 @@ async def run_server(args: argparse.Namespace) -> None:
         db_path = Path(os.path.expanduser(args.state))
         db_path.parent.mkdir(parents=True, exist_ok=True)
 
-        miele_api = MieleLocalAPI(str(db_path), purge_history_days=args.purgehistory)
+        miele_api = MieleLocalAPI(
+            str(db_path),
+            purge_history_days=args.purgehistory,
+            enable_mdns=not args.no_mdns,
+        )
 
         if args.config and Path(args.config).is_file():
             try:

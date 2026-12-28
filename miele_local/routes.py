@@ -197,6 +197,8 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             "endpoints": {
                 "status": "/status",
                 "health": "/health",
+                "metrics": "/metrics",
+                "discover": "/discover",
                 "devices": "/devices",
                 "events": "/events",
                 "setup": "/setup/status",
@@ -208,6 +210,115 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
     @app.get("/health", tags=["Info"])
     async def health():
         return {"status": "ok", "version": __version__}
+
+    def _prom_escape(val: Any) -> str:
+        return (
+            str(val or "")
+            .replace("\\", "\\\\")
+            .replace('"', '\\"')
+            .replace("\n", "\\n")
+        )
+
+    @app.get("/metrics", tags=["Status"])
+    async def prometheus_metrics(api_key: Optional[str] = Depends(get_api_key)):
+        miele_api = get_miele_api()
+        if not miele_api:
+            raise HTTPException(status_code=503, detail="API not initialized")
+        devices = miele_api.get_all_device_views()
+        push_status = miele_api.get_push_status()
+        tracker = miele_api.change_tracker
+        lines: list[str] = [
+            "# HELP miele_local_info Server metadata info",
+            "# TYPE miele_local_info gauge",
+            f'miele_local_info{{version="{_prom_escape(__version__)}"}} 1',
+            "# HELP miele_local_configured_appliances Number of configured appliances",
+            "# TYPE miele_local_configured_appliances gauge",
+            f"miele_local_configured_appliances {len(devices)}",
+            "# HELP miele_local_polls_total Completed appliance poll cycles",
+            "# TYPE miele_local_polls_total counter",
+            f"miele_local_polls_total {tracker.get('polls_completed', 0)}",
+            "# HELP miele_local_state_changes_total Recorded appliance state changes",
+            "# TYPE miele_local_state_changes_total counter",
+            f"miele_local_state_changes_total {tracker.get('state_changes', 0)}",
+            "# HELP miele_local_errors_total Appliance communication/poll errors",
+            "# TYPE miele_local_errors_total counter",
+            f"miele_local_errors_total {tracker.get('errors', 0)}",
+            "# HELP miele_local_push_events_total SuperVision LAN push events received",
+            "# TYPE miele_local_push_events_total counter",
+            f"miele_local_push_events_total {tracker.get('push_events', 0)}",
+            "# HELP miele_local_ip_recoveries_total Automatic appliance IP recoveries performed",
+            "# TYPE miele_local_ip_recoveries_total counter",
+            f"miele_local_ip_recoveries_total {tracker.get('ip_recoveries', 0)}",
+            "# HELP miele_local_sse_listeners Active SSE clients connected",
+            "# TYPE miele_local_sse_listeners gauge",
+            f"miele_local_sse_listeners {len(miele_api.event_listeners)}",
+            "# HELP miele_local_push_listener_running Whether SuperVision LAN push listener is running",
+            "# TYPE miele_local_push_listener_running gauge",
+            f"miele_local_push_listener_running {1 if push_status.get('running') else 0}",
+        ]
+
+        active_codes = {5, 6, 11, 13, 14, 15}
+        for dev in devices:
+            did = dev["device_id"]
+            labels = (
+                f'device_id="{did}",'
+                f'endpoint="{_prom_escape(dev.get("endpoint"))}",'
+                f'name="{_prom_escape(dev.get("name"))}",'
+                f'category="{_prom_escape(dev.get("category"))}",'
+                f'tech_type="{_prom_escape(dev.get("tech_type"))}"'
+            )
+            st = dev.get("state") or {}
+            online = 1 if (dev.get("last_error") is None and bool(dev.get("state"))) else 0
+            lines.append(f"miele_appliance_online{{{labels}}} {online}")
+            status_code = st.get("Status")
+            if isinstance(status_code, int):
+                lines.append(f"miele_appliance_status_code{{{labels}}} {status_code}")
+                lines.append(f"miele_appliance_running{{{labels}}} {1 if status_code in active_codes else 0}")
+            lines.append(f"miele_appliance_door_open{{{labels}}} {1 if st.get('SignalDoor') else 0}")
+            lines.append(f"miele_appliance_info_alert{{{labels}}} {1 if st.get('SignalInfo') else 0}")
+            lines.append(f"miele_appliance_failure{{{labels}}} {1 if st.get('SignalFailure') else 0}")
+            lines.append(f"miele_appliance_deep_sleep{{{labels}}} {1 if st.get('DeepSleep') else 0}")
+            lines.append(
+                f"miele_appliance_remote_start_capable{{{labels}}} {1 if st.get('RemoteStartCapable') else 0}"
+            )
+            lines.append(
+                f"miele_appliance_remote_start_ready{{{labels}}} {1 if st.get('RemoteStartReady') else 0}"
+            )
+            lines.append(
+                f"miele_appliance_progress_percent{{{labels}}} {float(st.get('ProgressPercent') or 0.0)}"
+            )
+            lines.append(
+                f"miele_appliance_remaining_estimated{{{labels}}} {1 if st.get('RemainingEstimated') else 0}"
+            )
+            rem = st.get("RemainingMinutes")
+            if isinstance(rem, (int, float)) and rem >= 0:
+                lines.append(f"miele_appliance_remaining_minutes{{{labels}}} {rem}")
+            elap = st.get("ElapsedMinutes")
+            if isinstance(elap, (int, float)) and elap >= 0:
+                lines.append(f"miele_appliance_elapsed_minutes{{{labels}}} {elap}")
+            cur_t = st.get("CurrentTemperature")
+            if isinstance(cur_t, (int, float)):
+                lines.append(f"miele_appliance_temperature_celsius{{{labels}}} {cur_t}")
+            tgt_t = st.get("TargetTemperatureValue")
+            if isinstance(tgt_t, (int, float)):
+                lines.append(f"miele_appliance_target_temperature_celsius{{{labels}}} {tgt_t}")
+            spin = st.get("SpinningSpeed")
+            if isinstance(spin, (int, float)) and spin >= 0:
+                lines.append(f"miele_appliance_spinning_speed_rpm{{{labels}}} {spin}")
+
+            stats = miele_api.state_manager.get_statistics(did, days=0)
+            lines.append(f"miele_appliance_runs_total{{{labels}}} {stats.get('total_runs', 0)}")
+            lines.append(
+                f"miele_appliance_energy_kwh_total{{{labels}}} {stats.get('total_energy_kwh', 0.0)}"
+            )
+            lines.append(
+                f"miele_appliance_water_litres_total{{{labels}}} {stats.get('total_water_litres', 0.0)}"
+            )
+
+        return PlainTextResponse(
+            "\n".join(lines) + "\n",
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     @app.get("/status", tags=["Status"])
     async def get_status(api_key: Optional[str] = Depends(get_api_key)):
@@ -225,7 +336,29 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             "polls_completed": miele_api.change_tracker.get("polls_completed", 0),
             "state_changes": miele_api.change_tracker.get("state_changes", 0),
             "errors": miele_api.change_tracker.get("errors", 0),
+            "push_events": miele_api.change_tracker.get("push_events", 0),
+            "ip_recoveries": miele_api.change_tracker.get("ip_recoveries", 0),
+            "push_listener": miele_api.get_push_status(),
+            "discovery": {
+                "mdns_enabled": bool(miele_api.enable_mdns),
+                "watcher_running": bool(
+                    miele_api._discovery_watcher and miele_api._discovery_watcher.running
+                ),
+            },
         }
+
+    @app.get("/discover", tags=["Setup"])
+    async def discover_lan_appliances(
+        timeout: float = 3.0,
+        scan_subnets: bool = False,
+        api_key: Optional[str] = Depends(get_api_key),
+    ):
+        """Scan LAN via mDNS (_mieleathome._tcp / _mielesemiprof._tcp) and optional /24 HTTP probe."""
+        miele_api = get_miele_api()
+        if not miele_api:
+            raise HTTPException(status_code=503, detail="API not initialized")
+        found = await miele_api.discover_appliances(timeout=timeout, scan_subnets=scan_subnets)
+        return {"count": len(found), "appliances": found}
 
     @app.get("/settings/home-name", tags=["Settings"])
     async def get_home_name(api_key: Optional[str] = Depends(get_api_key)):

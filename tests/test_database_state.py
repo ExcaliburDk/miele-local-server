@@ -104,3 +104,83 @@ def test_state_manager_crud_and_history(tmp_path):
 
     assert mgr.delete_appliance(did) is True
     assert mgr.get_appliance(did) is None
+
+
+def test_remote_enable_unpacking_idle_gating_and_remaining_estimator():
+    from miele_local.state import RemainingTimeEstimator
+
+    # RemoteEnable [RemoteStatus=15, RemoteStatusBitmask=2 (SmartGrid), FullRemoteControl=1]
+    idle_summary = build_annotated_summary(
+        {
+            "Status": 1,  # Off -> IDLE_STATUSES
+            "ProgramID": 24,
+            "ProgramPhase": 0,
+            "RemainingTime": [1, 10],
+            "ElapsedTime": [0, 5],
+            "StartTime": [0, 15],
+            "RemoteEnable": [15, 2, 1],
+        },
+        {"DeviceType": 1},
+    )
+    assert idle_summary["IsIdle"] is True
+    assert idle_summary["RemainingMinutes"] == -1
+    assert idle_summary["ElapsedMinutes"] == -1
+    assert idle_summary["Progress"] == "-1"
+    assert idle_summary["ProgressPercent"] == 0.0
+    assert idle_summary["StartDelayMinutes"] == 0
+    assert idle_summary["FullRemoteControl"] is True
+    assert idle_summary["SmartGridEnabled"] is True
+    assert idle_summary["MobileStartEnabled"] is True
+    assert idle_summary["RemoteStartCapable"] is True
+
+    # RemoteEnable=[7, 0, 0]: remote control enabled (not Full=15), SmartGrid/MobileStart disabled
+    partial_remote = build_annotated_summary(
+        {
+            "Status": 4,
+            "RemainingTime": [0, 0],
+            "ElapsedTime": [0, 0],
+            "RemoteEnable": [7, 0, 0],
+        },
+        {"DeviceType": 1},
+    )
+    assert partial_remote["IsIdle"] is False
+    assert partial_remote["FullRemoteControl"] is True
+    assert partial_remote["SmartGridEnabled"] is False
+    assert partial_remote["MobileStartEnabled"] is False
+    assert partial_remote["RemoteStartCapable"] is False
+
+    disabled_remote = build_annotated_summary(
+        {"Status": 4, "RemainingTime": [0, 0], "ElapsedTime": [0, 0], "RemoteEnable": [0, 0, 0]},
+        {"DeviceType": 1},
+    )
+    assert disabled_remote["FullRemoteControl"] is False
+
+    # Frozen RemainingTime countdown estimator (activates when ElapsedMinutes=0 & RemainingMinutes>0 stay frozen >=180s)
+    est = RemainingTimeEstimator()
+    s1 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
+    est.process(1, s1, timestamp=1000.0)
+    assert s1["RemainingEstimated"] is False
+
+    # Poll 2 after 90s: still below FROZEN_HOLD_SECONDS (180s)
+    s2 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
+    est.process(1, s2, timestamp=1090.0)
+    assert s2["RemainingEstimated"] is False
+
+    # Poll 3 after 185s (>=180s and >=2 frozen polls): local countdown activates (3m elapsed)
+    s3 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
+    est.process(1, s3, timestamp=1185.0)
+    assert s3["RemainingMinutes"] == 57
+    assert s3["ElapsedMinutes"] == 3
+    assert s3["RemainingEstimated"] is True
+
+    # Real appliance update resumes and clears RemainingEstimated
+    s4 = {"Status": 5, "RemainingMinutes": 55, "ElapsedMinutes": 5, "ProgressPercent": 8.3}
+    est.process(1, s4, timestamp=1245.0)
+    assert s4["RemainingMinutes"] == 55
+    assert s4["RemainingEstimated"] is False
+
+    # Idle status resets estimator state
+    s5 = {"Status": 1, "RemainingMinutes": -1, "ElapsedMinutes": -1, "ProgressPercent": 0.0}
+    est.process(1, s5, timestamp=1300.0)
+    assert s5["RemainingEstimated"] is False
+
