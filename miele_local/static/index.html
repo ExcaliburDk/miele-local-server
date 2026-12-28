@@ -2,465 +2,958 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#e8eef6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Miele Local</title>
     <link rel="icon" href="/favicon.ico" type="image/svg+xml">
     <style>
+        /* =========================================================
+           Material 3 Color Tokens — Light: Google Mist
+           ========================================================= */
         :root {
-            --bg-primary: #f5f6f8;
-            --bg-card: #ffffff;
-            --bg-modal: #ffffff;
-            --bg-disabled: #e2e5ea;
-            --bg-error: #ffebee;
-            --bg-success: #e8f5e9;
-            --bg-warning: #fff8e1;
-            --bg-accent-subtle: #fff0f2;
-            --text-primary: #1f2430;
-            --text-secondary: #5a6272;
-            --text-muted: #8a93a6;
-            --text-on-accent: #ffffff;
-            --text-error: #c62828;
-            --text-success: #2e7d32;
-            --text-warning: #e65100;
-            --accent: #cc002b;
-            --accent-hover: #a80023;
-            --accent-pending: #ff7b2e;
-            --border-color: #dce0e6;
-            --border-light: #e8ebf0;
-            --card-off-bg: #e4e7ec;
-            --card-off-text: #4a5260;
-            --card-running-start: #ff7b2e;
-            --card-running-end: #e65100;
-            --card-ready-start: #2196f3;
-            --card-ready-end: #1565c0;
-            --card-done-start: #43a047;
-            --card-done-end: #2e7d32;
-            --card-error-start: #e53935;
-            --card-error-end: #b71c1c;
-            --card-standby-start: #607d8b;
-            --card-standby-end: #455a64;
-            --btn-secondary-bg: #e9ecf1;
-            --btn-secondary-bg-hover: #dce1e8;
-            --btn-secondary-text: #2c3442;
-            --modal-overlay: rgba(12, 16, 24, 0.55);
-            --surface-shadow: 0 14px 34px rgba(24, 39, 75, 0.08);
-            --surface-shadow-hover: 0 18px 42px rgba(24, 39, 75, 0.14);
-            --focus-ring: 0 0 0 3px rgba(204, 0, 43, 0.22);
-            --chart-temp: #2196F3;
-            --chart-target: #cc002b;
-            --chart-progress: #4CAF50;
-            --chart-grid: rgba(0, 0, 0, 0.09);
-            --chart-text: #666;
+            --m3-bg: #e8eef6;
+            --m3-bg-ambient:
+                radial-gradient(circle at 12% 0%, rgba(26, 101, 143, 0.11), transparent 46%),
+                radial-gradient(circle at 88% 95%, rgba(99, 102, 241, 0.06), transparent 45%),
+                #e8eef6;
+            --m3-header: rgba(248, 250, 253, 0.88);
+            --m3-surface: #f9fbfe;
+            --m3-surface-low: #f1f5fb;
+            --m3-surface-container: #e3ebf6;
+            --m3-surface-high: #d7e2f0;
+            --m3-on-surface: #171c24;
+            --m3-on-surface-variant: #586374;
+            --m3-muted: #748194;
+            --m3-outline: #748194;
+            --m3-outline-variant: #d4deec;
+            --m3-primary: #1a658f;
+            --m3-on-primary: #ffffff;
+            --m3-primary-container: #cfe6fc;
+            --m3-on-primary-container: #001e31;
+            --m3-secondary-container: #e0effa;
+            --m3-on-secondary-container: #0c3c60;
+
+            --m3-local: #0284c7;
+            --m3-local-bg: rgba(2, 132, 199, 0.13);
+            --m3-running: #d94e1f;
+            --m3-running-row: rgba(217, 78, 31, 0.065);
+            --m3-ready: #0284c7;
+            --m3-ready-row: rgba(2, 132, 199, 0.07);
+            --m3-done: #15803d;
+            --m3-done-row: rgba(21, 128, 61, 0.065);
+            --m3-danger: #dc2626;
+            --m3-danger-bg: rgba(239, 68, 68, 0.12);
+            --m3-success: #15803d;
+            --m3-success-bg: rgba(34, 197, 94, 0.13);
+            --m3-warning: #b45309;
+            --m3-warning-bg: rgba(245, 158, 11, 0.14);
+
+            --m3-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+            --m3-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.09);
+            --m3-shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.18);
+
+            --chart-temp: #0284c7;
+            --chart-target: #d94e1f;
+            --chart-progress: #15803d;
+            --chart-progress-bg: rgba(21, 128, 61, 0.14);
+            --chart-grid: rgba(23, 28, 36, 0.08);
+            --chart-text: #586374;
         }
 
+        /* =========================================================
+           Material 3 Color Tokens — Dark: Midnight Slate
+           ========================================================= */
         [data-theme="dark"] {
-            --bg-primary: #14161b;
-            --bg-card: #1f232b;
-            --bg-modal: #242933;
-            --bg-disabled: #2e3440;
-            --bg-error: #3b1719;
-            --bg-success: #16301b;
-            --bg-warning: #382a10;
-            --bg-accent-subtle: #361820;
-            --text-primary: #eef1f6;
-            --text-secondary: #aab2c0;
-            --text-muted: #7b8494;
-            --text-error: #ef9a9a;
-            --text-success: #81c784;
-            --text-warning: #ffb74d;
-            --accent: #e52047;
-            --accent-hover: #ff3b60;
-            --border-color: #343b48;
-            --border-light: #2d333f;
-            --card-off-bg: #272c36;
-            --card-off-text: #9aa3b2;
-            --btn-secondary-bg: #303744;
-            --btn-secondary-bg-hover: #3d4555;
-            --btn-secondary-text: #dce1eb;
-            --modal-overlay: rgba(0, 0, 0, 0.72);
-            --surface-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-            --surface-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.45);
-            --chart-grid: rgba(255, 255, 255, 0.1);
-            --chart-text: #aab2c0;
+            --m3-bg: #11141a;
+            --m3-bg-ambient:
+                radial-gradient(circle at 15% 0%, rgba(125, 211, 252, 0.09), transparent 46%),
+                radial-gradient(circle at 88% 95%, rgba(167, 139, 250, 0.06), transparent 44%),
+                #11141a;
+            --m3-header: rgba(23, 27, 35, 0.88);
+            --m3-surface: #191d26;
+            --m3-surface-low: #202632;
+            --m3-surface-container: #28303e;
+            --m3-surface-high: #323b4c;
+            --m3-on-surface: #e8edf5;
+            --m3-on-surface-variant: #a2adbf;
+            --m3-muted: #7d889c;
+            --m3-outline: #7d889c;
+            --m3-outline-variant: #2c3442;
+            --m3-primary: #8ecbff;
+            --m3-on-primary: #003353;
+            --m3-primary-container: #004b75;
+            --m3-on-primary-container: #cfe6fc;
+            --m3-secondary-container: #123a55;
+            --m3-on-secondary-container: #cae6ff;
+
+            --m3-local: #7dd3fc;
+            --m3-local-bg: rgba(56, 189, 248, 0.16);
+            --m3-running: #fb923c;
+            --m3-running-row: rgba(251, 146, 60, 0.10);
+            --m3-ready: #38bdf8;
+            --m3-ready-row: rgba(56, 189, 248, 0.10);
+            --m3-done: #4ade80;
+            --m3-done-row: rgba(74, 222, 128, 0.08);
+            --m3-danger: #f87171;
+            --m3-danger-bg: rgba(248, 113, 113, 0.16);
+            --m3-success: #4ade80;
+            --m3-success-bg: rgba(74, 222, 128, 0.15);
+            --m3-warning: #fbbf24;
+            --m3-warning-bg: rgba(251, 191, 36, 0.15);
+
+            --m3-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
+            --m3-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+            --m3-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.52);
+
+            --chart-temp: #38bdf8;
+            --chart-target: #fb923c;
+            --chart-progress: #4ade80;
+            --chart-progress-bg: rgba(74, 222, 128, 0.18);
+            --chart-grid: rgba(232, 237, 245, 0.10);
+            --chart-text: #a2adbf;
         }
 
         @media (prefers-color-scheme: dark) {
             :root:not([data-theme]) {
-                --bg-primary: #14161b;
-                --bg-card: #1f232b;
-                --bg-modal: #242933;
-                --bg-disabled: #2e3440;
-                --bg-error: #3b1719;
-                --bg-success: #16301b;
-                --bg-warning: #382a10;
-                --bg-accent-subtle: #361820;
-                --text-primary: #eef1f6;
-                --text-secondary: #aab2c0;
-                --text-muted: #7b8494;
-                --text-error: #ef9a9a;
-                --text-success: #81c784;
-                --text-warning: #ffb74d;
-                --accent: #e52047;
-                --accent-hover: #ff3b60;
-                --border-color: #343b48;
-                --border-light: #2d333f;
-                --card-off-bg: #272c36;
-                --card-off-text: #9aa3b2;
-                --btn-secondary-bg: #303744;
-                --btn-secondary-bg-hover: #3d4555;
-                --btn-secondary-text: #dce1eb;
-                --modal-overlay: rgba(0, 0, 0, 0.72);
-                --surface-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-                --surface-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.45);
-                --chart-grid: rgba(255, 255, 255, 0.1);
-                --chart-text: #aab2c0;
+                --m3-bg: #11141a;
+                --m3-bg-ambient:
+                    radial-gradient(circle at 15% 0%, rgba(125, 211, 252, 0.09), transparent 46%),
+                    radial-gradient(circle at 88% 95%, rgba(167, 139, 250, 0.06), transparent 44%),
+                    #11141a;
+                --m3-header: rgba(23, 27, 35, 0.88);
+                --m3-surface: #191d26;
+                --m3-surface-low: #202632;
+                --m3-surface-container: #28303e;
+                --m3-surface-high: #323b4c;
+                --m3-on-surface: #e8edf5;
+                --m3-on-surface-variant: #a2adbf;
+                --m3-muted: #7d889c;
+                --m3-outline: #7d889c;
+                --m3-outline-variant: #2c3442;
+                --m3-primary: #8ecbff;
+                --m3-on-primary: #003353;
+                --m3-primary-container: #004b75;
+                --m3-on-primary-container: #cfe6fc;
+                --m3-secondary-container: #123a55;
+                --m3-on-secondary-container: #cae6ff;
+
+                --m3-local: #7dd3fc;
+                --m3-local-bg: rgba(56, 189, 248, 0.16);
+                --m3-running: #fb923c;
+                --m3-running-row: rgba(251, 146, 60, 0.10);
+                --m3-ready: #38bdf8;
+                --m3-ready-row: rgba(56, 189, 248, 0.10);
+                --m3-done: #4ade80;
+                --m3-done-row: rgba(74, 222, 128, 0.08);
+                --m3-danger: #f87171;
+                --m3-danger-bg: rgba(248, 113, 113, 0.16);
+                --m3-success: #4ade80;
+                --m3-success-bg: rgba(74, 222, 128, 0.15);
+                --m3-warning: #fbbf24;
+                --m3-warning-bg: rgba(251, 191, 36, 0.15);
+
+                --m3-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
+                --m3-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+                --m3-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.52);
+
+                --chart-temp: #38bdf8;
+                --chart-target: #fb923c;
+                --chart-progress: #4ade80;
+                --chart-progress-bg: rgba(74, 222, 128, 0.18);
+                --chart-grid: rgba(232, 237, 245, 0.10);
+                --chart-text: #a2adbf;
             }
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background:
-                radial-gradient(circle at 10% -10%, rgba(204, 0, 43, 0.09), transparent 34rem),
-                var(--bg-primary);
-            color: var(--text-primary);
-            min-height: 100vh;
-            padding: clamp(14px, 3vw, 28px);
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        .container { max-width: 1260px; margin: 0 auto; }
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+            -webkit-text-size-adjust: 100%;
+        }
 
-        .header {
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--m3-bg-ambient);
+            background-attachment: fixed;
+            color: var(--m3-on-surface);
+            min-height: 100vh;
+            line-height: 1.45;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+
+        button, .pill-row, .m3-chip {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* =========================================================
+           Top App Bar (Glassy Material 3)
+           ========================================================= */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: var(--m3-header);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--m3-outline-variant);
+        }
+        .app-header-inner {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 14px 20px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 14px;
-            background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-            border: 1px solid var(--border-light);
-            border-radius: 18px;
-            padding: 14px 18px;
-            margin-bottom: 16px;
-            box-shadow: var(--surface-shadow);
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .brand-wrap {
+            min-width: 0;
+        }
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--m3-on-surface);
+            cursor: pointer;
+            border-bottom: 1px dashed transparent;
+            transition: border-color 0.15s ease;
+        }
+        .brand-title:hover {
+            border-bottom-color: var(--m3-primary);
+        }
+        .version-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: var(--m3-surface-container);
+            color: var(--m3-on-surface-variant);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .sse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--m3-muted);
+            display: inline-block;
+        }
+        .sse-dot.connected {
+            background: var(--m3-success);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+        }
+        .brand-sub {
+            font-size: 12px;
+            color: var(--m3-on-surface-variant);
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
-        .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-        .brand-badge {
-            width: 38px; height: 38px; border-radius: 10px;
-            background: var(--accent); color: #fff;
-            display: inline-flex; align-items: center; justify-content: center;
-            font-weight: 800; font-size: 18px; flex-shrink: 0;
-        }
-        .header-left h1 {
-            font-size: clamp(20px, 2.5vw, 26px);
-            font-weight: 650;
-            letter-spacing: -0.025em;
-            cursor: pointer;
-            border-bottom: 1px dashed transparent;
-            transition: border-color 0.2s;
-        }
-        .header-left h1:hover { border-bottom-color: var(--accent); }
-
-        .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-        .btn {
+        /* =========================================================
+           Material 3 Buttons, Chips & Inputs
+           ========================================================= */
+        .m3-btn-filled {
+            background: var(--m3-primary);
+            color: var(--m3-on-primary);
             border: none;
-            border-radius: 10px;
-            min-height: 40px;
-            padding: 8px 14px;
+            border-radius: 9999px;
+            padding: 9px 18px;
             font-size: 13px;
-            font-weight: 650;
+            font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
-            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+            white-space: nowrap;
+            transition: filter 0.14s ease, transform 0.1s ease;
         }
-        .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12); }
-        .btn:active { transform: translateY(0); }
-        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
-        .btn-primary { background: var(--accent); color: var(--text-on-accent); }
-        .btn-primary:hover { background: var(--accent-hover); }
-        .btn-secondary { background: var(--btn-secondary-bg); color: var(--btn-secondary-text); }
-        .btn-secondary:hover { background: var(--btn-secondary-bg-hover); }
-        .btn-danger { background: #d32f2f; color: #fff; }
-        .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+        .m3-btn-filled:hover { filter: brightness(1.07); }
+        .m3-btn-filled:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        .theme-toggle {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            width: 40px; height: 40px;
+        .m3-btn-tonal {
+            background: var(--m3-primary-container);
+            color: var(--m3-on-primary-container);
+            border: none;
+            border-radius: 9999px;
+            padding: 8px 15px;
+            font-size: 12.5px;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 17px;
-            display: inline-flex; align-items: center; justify-content: center;
-        }
-        .theme-toggle:hover { border-color: var(--accent); }
-
-        .status-bar {
-            display: grid;
-            grid-template-columns: repeat(3, auto) 1fr;
-            gap: 10px;
+            display: inline-flex;
             align-items: center;
-            background: var(--bg-card);
-            border: 1px solid var(--border-light);
-            border-radius: 16px;
-            padding: 10px 14px;
-            margin-bottom: 18px;
-            box-shadow: var(--surface-shadow);
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: filter 0.14s ease;
         }
-        .status-item {
-            display: flex; align-items: center; gap: 6px;
-            padding: 7px 11px;
-            border-radius: 10px;
-            background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
-            font-size: 13px; color: var(--text-secondary);
-        }
-        .status-value { font-weight: 650; color: var(--text-primary); }
-        .status-actions {
-            display: flex; justify-content: flex-end; gap: 8px;
-            background: transparent; padding: 0;
-        }
+        .m3-btn-tonal:hover { filter: brightness(0.96); }
+        .m3-btn-tonal:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        .sse-dot {
-            width: 8px; height: 8px; border-radius: 50%;
-            background: #999; display: inline-block;
-        }
-        .sse-dot.connected { background: #4caf50; box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2); }
-
-        .banner {
-            padding: 13px 16px;
-            border-radius: 12px;
-            margin-bottom: 16px;
-            font-size: 13.5px;
-            display: none;
-        }
-        .banner.error { background: var(--bg-error); color: var(--text-error); display: block; }
-        .banner.success { background: var(--bg-success); color: var(--text-success); display: block; }
-
-        .devices-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 16px;
-            margin-bottom: 28px;
-        }
-
-        .device-card {
-            background: var(--bg-card);
-            border-radius: 16px;
-            padding: 18px;
+        .m3-btn-outlined {
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 9999px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            min-height: 192px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: background 0.14s ease, border-color 0.14s ease;
+        }
+        .m3-btn-outlined:hover {
+            background: var(--m3-surface-low);
+            border-color: var(--m3-outline);
+        }
+        .m3-btn-outlined:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .m3-btn-danger {
+            background: var(--m3-danger-bg);
+            color: var(--m3-danger);
+            border: 1px solid color-mix(in srgb, var(--m3-danger) 28%, transparent);
+            border-radius: 9999px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .m3-btn-danger:hover {
+            filter: brightness(0.96);
+        }
+
+        .m3-btn-sm {
+            padding: 5px 11px;
+            font-size: 12px;
+        }
+
+        .m3-icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 9999px;
+            border: 1px solid var(--m3-outline-variant);
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .m3-icon-btn:hover {
+            background: var(--m3-surface-container);
+        }
+
+        .m3-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 13px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--m3-outline-variant);
+            background: var(--m3-surface);
+            color: var(--m3-on-surface-variant);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.14s ease;
+        }
+        .m3-chip:hover {
+            background: var(--m3-surface-low);
+        }
+        .m3-chip.active {
+            background: var(--m3-primary-container);
+            color: var(--m3-on-primary-container);
+            border-color: transparent;
+        }
+
+        .m3-input, .m3-select, .m3-textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: 14px;
+            border: 1px solid var(--m3-outline-variant);
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            font-size: 13.5px;
+            transition: border-color 0.15s ease;
+        }
+        .m3-input:focus, .m3-select:focus, .m3-textarea:focus {
+            outline: none;
+            border-color: var(--m3-primary);
+        }
+        .m3-select-sm {
+            width: auto;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        /* =========================================================
+           Main Stage — Clean Lifted Pill Rows (Material 3)
+           ========================================================= */
+        .main-wrap {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 18px 16px 40px;
+        }
+
+        .toast-banner {
+            display: none;
+            margin-bottom: 14px;
+            padding: 11px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 600;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .toast-banner.show { display: flex; }
+        .toast-banner.success {
+            background: var(--m3-primary-container);
+            color: var(--m3-on-primary-container);
+        }
+        .toast-banner.error {
+            background: var(--m3-danger-bg);
+            color: var(--m3-danger);
+        }
+
+        .filter-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .filter-chips {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .guide-link-btn {
+            background: none;
+            border: none;
+            color: var(--m3-primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 6px;
+        }
+        .guide-link-btn:hover { text-decoration: underline; }
+
+        .pill-list {
             display: flex;
             flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Lifted Pill Row */
+        .pill-row {
+            background: var(--m3-surface);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 24px;
+            box-shadow: var(--m3-shadow-sm);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+            overflow: hidden;
+        }
+        .pill-row:hover {
+            box-shadow: var(--m3-shadow-md);
+        }
+        .pill-row.is-running {
+            background: var(--m3-running-row), var(--m3-surface);
+        }
+        .pill-row.is-ready {
+            background: var(--m3-ready-row), var(--m3-surface);
+        }
+        .pill-row.is-done {
+            background: var(--m3-done-row), var(--m3-surface);
+        }
+        .pill-row.is-error {
+            background: var(--m3-danger-bg), var(--m3-surface);
+        }
+        .pill-row.is-off {
+            opacity: 0.84;
+        }
+        .pill-row.is-expanded {
+            opacity: 1;
+            border-color: var(--m3-primary);
+            box-shadow: var(--m3-shadow-md);
+        }
+
+        .pill-row-header {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
             justify-content: space-between;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            box-shadow: var(--surface-shadow);
-            position: relative;
+            gap: 14px;
+            cursor: pointer;
         }
-        .device-card:hover { transform: translateY(-4px); box-shadow: var(--surface-shadow-hover); }
+        .pill-row-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .dot-running { background: var(--m3-running); box-shadow: 0 0 0 4px rgba(217, 78, 31, 0.18); }
+        .dot-ready { background: var(--m3-ready); box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.15); }
+        .dot-done { background: var(--m3-done); }
+        .dot-alert { background: var(--m3-danger); box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15); }
+        .dot-standby { background: var(--m3-warning); }
+        .dot-off { background: var(--m3-muted); }
 
-        .device-card.state-running {
-            background: linear-gradient(135deg, var(--card-running-start), var(--card-running-end));
-            color: #fff;
-        }
-        .device-card.state-ready {
-            background: linear-gradient(135deg, var(--card-ready-start), var(--card-ready-end));
-            color: #fff;
-        }
-        .device-card.state-done {
-            background: linear-gradient(135deg, var(--card-done-start), var(--card-done-end));
-            color: #fff;
-        }
-        .device-card.state-error {
-            background: linear-gradient(135deg, var(--card-error-start), var(--card-error-end));
-            color: #fff;
-        }
-        .device-card.state-standby {
-            background: linear-gradient(135deg, var(--card-standby-start), var(--card-standby-end));
-            color: #fff;
-        }
-        .device-card.state-off {
-            background: var(--card-off-bg);
-            color: var(--card-off-text);
-            border-color: var(--border-color);
+        .appliance-icon-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            background: var(--m3-surface-low);
+            border: 1px solid var(--m3-outline-variant);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
         }
 
-        .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-        .card-icon { font-size: 28px; line-height: 1; }
-        .card-badges { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-        .badge-pill {
-            font-size: 11px; font-weight: 650;
-            padding: 3px 8px; border-radius: 999px;
-            background: rgba(255, 255, 255, 0.22);
-            backdrop-filter: blur(4px);
+        .room-title-wrap {
+            min-width: 0;
         }
-        .state-off .badge-pill { background: rgba(0, 0, 0, 0.08); }
+        .room-title-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .room-title {
+            font-size: 15.5px;
+            font-weight: 650;
+            color: var(--m3-on-surface);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tech-mini-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 1px 8px;
+            border-radius: 9999px;
+            background: var(--m3-surface-container);
+            color: var(--m3-on-surface-variant);
+        }
+        .room-hint {
+            font-size: 12.5px;
+            margin-top: 2px;
+            color: var(--m3-on-surface-variant);
+        }
+        .room-hint.running { color: var(--m3-running); font-weight: 600; }
+        .room-hint.ready { color: var(--m3-ready); font-weight: 600; }
+        .room-hint.done { color: var(--m3-done); font-weight: 600; }
+        .room-hint.warning { color: var(--m3-warning); font-weight: 600; }
+        .room-hint.alert { color: var(--m3-danger); font-weight: 600; }
 
-        .card-main { margin: 12px 0; }
-        .card-status { font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
-        .card-program { font-size: 13px; opacity: 0.92; margin-top: 3px; }
-        .card-metrics { font-size: 12.5px; opacity: 0.88; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .pill-row-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .row-right-metric {
+            text-align: right;
+        }
+        .room-temp-big {
+            font-size: 19px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: var(--m3-on-surface);
+        }
+        .room-sub-right {
+            font-size: 11.5px;
+            color: var(--m3-on-surface-variant);
+        }
+        .row-chevron {
+            font-size: 13px;
+            color: var(--m3-on-surface-variant);
+            transition: transform 0.15s ease;
+        }
+
+        /* Expanded Row Drawer */
+        .pill-row-body {
+            padding: 2px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .expanded-panel {
+            background: var(--m3-surface-low);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .inline-metrics {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--m3-on-surface-variant);
+            padding: 0 4px;
+        }
+        .source-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+        .source-tag.local { background: var(--m3-local-bg); color: var(--m3-local); }
+        .source-tag.ok { background: var(--m3-success-bg); color: var(--m3-success); }
+        .source-tag.warn { background: var(--m3-warning-bg); color: var(--m3-warning); }
+        .source-tag.err { background: var(--m3-danger-bg); color: var(--m3-danger); }
 
         .progress-track {
-            width: 100%; height: 6px; border-radius: 999px;
-            background: rgba(255, 255, 255, 0.25);
-            overflow: hidden; margin: 8px 0 6px;
+            width: 100%;
+            height: 7px;
+            border-radius: 9999px;
+            background: var(--m3-surface-container);
+            overflow: hidden;
         }
-        .state-off .progress-track { background: rgba(0, 0, 0, 0.12); }
         .progress-fill {
-            height: 100%; border-radius: 999px;
-            background: rgba(255, 255, 255, 0.92);
+            height: 100%;
+            border-radius: 9999px;
+            background: var(--m3-primary);
             transition: width 0.35s ease;
         }
-        .state-off .progress-fill { background: var(--accent); }
-
-        .card-footer {
-            display: flex; justify-content: space-between; align-items: flex-end;
-            font-size: 12px; opacity: 0.9; gap: 8px;
+        .pill-row.is-running .progress-fill {
+            background: var(--m3-running);
         }
-        .card-name { font-size: 14px; font-weight: 650; }
-        .card-sub { font-size: 11.5px; opacity: 0.8; }
+
+        .row-actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .alert-strip {
+            background: var(--m3-danger-bg);
+            color: var(--m3-danger);
+            border-radius: 16px;
+            padding: 11px 14px;
+            font-size: 12.5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .info-strip {
+            background: var(--m3-warning-bg);
+            color: var(--m3-warning);
+            border-radius: 16px;
+            padding: 11px 14px;
+            font-size: 12.5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
 
         .empty-state {
-            grid-column: 1 / -1;
-            background: var(--bg-card);
-            border: 1px dashed var(--border-color);
-            border-radius: 18px;
+            background: var(--m3-surface);
+            border: 1px dashed var(--m3-outline-variant);
+            border-radius: 24px;
             padding: 40px 24px;
             text-align: center;
+            box-shadow: var(--m3-shadow-sm);
         }
-        .empty-state h2 { margin-bottom: 8px; font-size: 20px; }
-        .empty-state p { color: var(--text-secondary); margin-bottom: 18px; max-width: 560px; margin-inline: auto; }
+        .empty-state h2 {
+            margin-bottom: 8px;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        .empty-state p {
+            color: var(--m3-on-surface-variant);
+            font-size: 13.5px;
+            margin: 0 auto 18px;
+            max-width: 520px;
+        }
 
-        /* Modals */
+        /* =========================================================
+           Unified Material 3 Side / Bottom Sheet Overlay
+           ========================================================= */
         .modal {
             display: none;
-            position: fixed; inset: 0; z-index: 1000;
-            background: var(--modal-overlay);
-            backdrop-filter: blur(5px);
-            align-items: center; justify-content: center;
-            padding: 16px;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+            align-items: stretch;
+            justify-content: flex-end;
         }
         .modal.open { display: flex; }
+
         .modal-content {
-            background: var(--bg-modal);
-            border: 1px solid var(--border-light);
-            border-radius: 20px;
-            max-width: 760px; width: 100%;
-            max-height: 92vh; overflow-y: auto;
-            padding: 20px 22px;
-            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            border-radius: 28px 0 0 28px;
+            box-shadow: var(--m3-shadow-lg);
+            display: flex;
+            flex-direction: column;
+            max-height: 100vh;
+            overflow: hidden;
         }
+
         .modal-header {
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 12px; margin-bottom: 14px;
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid var(--m3-outline-variant);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
         }
-        .modal-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .modal-title { font-size: 20px; font-weight: 700; }
+        .modal-title-wrap {
+            min-width: 0;
+        }
+        .sheet-kicker {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--m3-primary);
+        }
+        .modal-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
         .modal-close {
-            width: 34px; height: 34px; border-radius: 10px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-primary); color: var(--text-primary);
-            cursor: pointer; font-size: 16px;
+            width: 38px;
+            height: 38px;
+            border-radius: 9999px;
+            border: 1px solid var(--m3-outline-variant);
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .modal-close:hover {
+            background: var(--m3-surface-container);
+        }
+
+        .sheet-body {
+            padding: 18px 24px 24px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .sheet-body > * {
+            flex-shrink: 0;
+            min-width: 0;
+        }
+
+        .sheet-section {
+            background: var(--m3-surface-low);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 20px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
         }
 
         .tabs {
-            display: flex; gap: 4px;
-            padding: 4px; border-radius: 12px;
-            background: var(--bg-primary);
-            border: 1px solid var(--border-light);
-            margin-bottom: 16px;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
         .tab-btn {
-            flex: 1; min-width: 90px;
-            padding: 9px 10px;
-            border: none; border-radius: 8px;
-            background: transparent; color: var(--text-secondary);
-            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 13px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--m3-outline-variant);
+            background: var(--m3-surface);
+            color: var(--m3-on-surface-variant);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.14s ease;
         }
+        .tab-btn:hover { background: var(--m3-surface-low); }
         .tab-btn.active {
-            background: var(--bg-card); color: var(--accent);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            background: var(--m3-primary-container);
+            color: var(--m3-on-primary-container);
+            border-color: transparent;
         }
 
         .info-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 10px; margin-bottom: 16px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
         }
         .info-box {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-light);
-            border-radius: 12px;
+            background: var(--m3-surface);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 14px;
             padding: 10px 12px;
         }
-        .info-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-        .info-val { font-size: 15px; font-weight: 650; margin-top: 3px; overflow-wrap: break-word; }
+        .info-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--m3-on-surface-variant);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .info-val {
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 2px;
+            overflow-wrap: break-word;
+        }
 
-        .controls-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .controls-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
 
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .form-group { margin-bottom: 12px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-group { margin-bottom: 4px; }
         .form-group.full { grid-column: 1 / -1; }
         .form-group label {
-            display: block; font-size: 12.5px; font-weight: 650;
-            color: var(--text-secondary); margin-bottom: 5px;
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--m3-on-surface-variant);
+            margin-bottom: 5px;
         }
         .form-group input, .form-group select, .form-group textarea {
             width: 100%;
             min-height: 40px;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            padding: 8px 11px;
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 14px;
+            background: var(--m3-surface);
+            color: var(--m3-on-surface);
+            padding: 8px 12px;
             font-size: 13.5px;
-            font-family: inherit;
+            transition: border-color 0.15s ease;
         }
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-            outline: none; border-color: var(--accent); box-shadow: var(--focus-ring);
+            outline: none;
+            border-color: var(--m3-primary);
         }
 
         .hint-box {
-            background: var(--bg-warning);
-            color: var(--text-warning);
-            border: 1px solid color-mix(in srgb, var(--text-warning) 30%, transparent);
-            border-radius: 10px;
-            padding: 10px 12px;
+            background: var(--m3-warning-bg);
+            color: var(--m3-warning);
+            border-radius: 16px;
+            padding: 11px 14px;
             font-size: 12.5px;
             line-height: 1.45;
-            margin-top: 10px;
         }
 
         .feedback-box {
-            border-radius: 12px;
+            border-radius: 16px;
             padding: 12px 14px;
             font-size: 13px;
             line-height: 1.5;
-            margin-top: 12px;
             display: none;
         }
         .feedback-box.info {
             display: block;
-            background: color-mix(in srgb, var(--accent) 8%, var(--bg-primary));
-            border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-            color: var(--text-primary);
+            background: var(--m3-secondary-container);
+            color: var(--m3-on-secondary-container);
         }
         .feedback-box.error {
             display: block;
-            background: var(--bg-error);
-            border: 1px solid color-mix(in srgb, var(--text-error) 35%, transparent);
-            color: var(--text-error);
+            background: var(--m3-danger-bg);
+            color: var(--m3-danger);
         }
         .feedback-box.success {
             display: block;
-            background: var(--bg-success);
-            border: 1px solid color-mix(in srgb, var(--text-success) 35%, transparent);
-            color: var(--text-success);
+            background: var(--m3-success-bg);
+            color: var(--m3-success);
         }
         .feedback-box ul, .feedback-box ol {
             margin: 6px 0 0 18px;
@@ -468,507 +961,662 @@
         .feedback-box details {
             margin-top: 8px;
             font-size: 12px;
-            color: var(--text-secondary);
+            color: var(--m3-on-surface-variant);
         }
 
         .success-hero {
             text-align: center;
-            padding: 6px 4px 12px;
+            padding: 8px 4px 12px;
         }
         .success-icon {
-            width: 56px; height: 56px;
+            width: 56px;
+            height: 56px;
             border-radius: 50%;
-            background: var(--bg-success);
-            color: var(--text-success);
-            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--m3-success-bg);
+            color: var(--m3-success);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             font-size: 28px;
             margin-bottom: 10px;
         }
 
+        .chart-box {
+            position: relative;
+            height: 250px;
+            background: var(--m3-surface);
+            border-radius: 16px;
+            padding: 10px;
+            border: 1px solid var(--m3-outline-variant);
+        }
+        .chart-mini-box {
+            position: relative;
+            height: 185px;
+            background: var(--m3-surface);
+            border-radius: 16px;
+            padding: 10px;
+            border: 1px solid var(--m3-outline-variant);
+        }
+
         pre.json-view {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-light);
-            border-radius: 12px;
+            background: var(--m3-surface);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 14px;
             padding: 12px;
             font-size: 12px;
-            max-height: 320px;
+            max-height: 280px;
             overflow: auto;
             white-space: pre-wrap;
             word-break: break-word;
+            color: var(--m3-on-surface);
         }
 
-        .chart-container { position: relative; height: 280px; }
-
-        .footer {
-            text-align: center;
-            padding: 24px 12px 10px;
-            border-top: 1px solid var(--border-light);
-            color: var(--text-muted);
-            font-size: 13px;
+        .m3-table-wrap {
+            background: var(--m3-surface);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: 16px;
+            overflow: auto;
+            max-height: 260px;
         }
-        .footer a { color: var(--text-secondary); text-decoration: none; margin: 0 10px; }
-        .footer a:hover { color: var(--accent); }
+        .m3-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .m3-table th {
+            background: var(--m3-surface-low);
+            text-align: left;
+            padding: 8px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--m3-on-surface-variant);
+            border-bottom: 1px solid var(--m3-outline-variant);
+            white-space: nowrap;
+        }
+        .m3-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--m3-outline-variant);
+            color: var(--m3-on-surface);
+        }
+        .m3-table tbody tr:last-child td {
+            border-bottom: none;
+        }
 
-        @media (max-width: 860px) {
-            .status-bar { grid-template-columns: repeat(2, 1fr); }
-            .status-actions { grid-column: 1 / -1; justify-content: stretch; }
-            .status-actions .btn { flex: 1; }
-            .form-grid { grid-template-columns: 1fr; }
+        .app-footer {
+            max-width: 860px;
+            margin: 12px auto 28px;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--m3-on-surface-variant);
+        }
+        .app-footer a {
+            color: var(--m3-primary);
+            text-decoration: none;
+            font-weight: 600;
+            margin-right: 12px;
+        }
+        .app-footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 650px) {
+            .app-header-inner { padding: 12px 14px; }
+            .main-wrap { padding: 14px 12px 42px; }
+            .pill-row-header { padding: 14px 16px; }
+            .pill-row-body { padding: 2px 16px 16px; }
+            .modal { align-items: flex-end; justify-content: center; }
+            .modal-content {
+                max-width: 100%;
+                max-height: 92dvh;
+                border-radius: 28px 28px 0 0;
+            }
+            .modal-header { padding: 16px 18px 12px; }
+            .sheet-body { padding: 14px 18px calc(20px + env(safe-area-inset-bottom)); }
+            .form-grid, .info-grid { grid-template-columns: 1fr; }
+            .stats-charts-grid { grid-template-columns: 1fr !important; }
+            input[type="text"], input[type="number"], input[type="password"], select, textarea {
+                font-size: 16px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <div class="header-left">
-                <div class="brand-badge">M</div>
-                <div>
-                    <h1 id="home-name" title="Click to rename">Miele Local Server</h1>
+    <!-- Top App Bar (Glassy Material 3) -->
+    <header class="app-header">
+        <div class="app-header-inner">
+            <div class="brand-wrap">
+                <div class="brand-title-row">
+                    <span class="brand-title" id="home-name" title="Click to rename">Miele Local Server</span>
+                    <span class="version-pill" id="version-number">v1.2.0</span>
+                    <span class="version-pill" title="Live Server-Sent Events connection">
+                        <span class="sse-dot" id="sse-dot"></span>
+                        <span id="sse-status">Connecting…</span>
+                    </span>
+                </div>
+                <div class="brand-sub" id="header-sub">
+                    <span id="device-count">0</span> appliances · Updated <span id="last-update">—</span>
                 </div>
             </div>
-            <div class="header-right">
-                <button class="btn btn-secondary" id="btn-global-stats">📊 Statistics</button>
-                <button class="btn btn-primary" id="btn-add-appliance">+ Add Appliance</button>
-                <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button>
+            <div class="header-actions">
+                <button class="m3-btn-outlined" id="btn-global-stats">📊 Statistics</button>
+                <button class="m3-btn-filled" id="btn-add-appliance">+ Add Appliance</button>
+                <button class="m3-icon-btn" id="btn-refresh-all" title="Refresh all appliances" aria-label="Refresh">🔄</button>
+                <button class="m3-icon-btn" id="theme-toggle" title="Toggle dark/light mode" aria-label="Toggle theme">🌙</button>
             </div>
         </div>
+    </header>
 
-        <div class="status-bar" id="status-bar">
-            <div class="status-item">
-                Appliances: <span class="status-value" id="device-count">0</span>
-            </div>
-            <div class="status-item">
-                <span class="sse-dot" id="sse-dot"></span>
-                <span class="status-value" id="sse-status">Connecting…</span>
-            </div>
-            <div class="status-item">
-                Updated: <span class="status-value" id="last-update">—</span>
-            </div>
-            <div class="status-item status-actions">
-                <button class="btn btn-secondary btn-sm" id="btn-refresh-all">🔄 Refresh</button>
-            </div>
+    <!-- Main Stage -->
+    <main class="main-wrap">
+        <div id="global-banner" class="toast-banner">
+            <span id="global-banner-text"></span>
+            <button onclick="hideBanner()" style="background:none;border:none;color:inherit;font-weight:700;cursor:pointer;">✕</button>
         </div>
 
-        <div id="global-banner" class="banner"></div>
+        <div class="filter-strip">
+            <div class="filter-chips">
+                <button class="m3-chip active" id="chip-all" onclick="setFilter('all')">All (0)</button>
+                <button class="m3-chip" id="chip-active" onclick="setFilter('active')">Running (0)</button>
+                <button class="m3-chip" id="chip-ready" onclick="setFilter('ready')">Ready / Done (0)</button>
+                <button class="m3-chip" id="chip-idle" onclick="setFilter('idle')">Standby / Off (0)</button>
+            </div>
+            <button class="guide-link-btn" onclick="openAddModal('cloud')">🔑 Keep App + Local</button>
+        </div>
 
-        <div class="devices-grid" id="devices-grid">
+        <div class="pill-list" id="devices-grid">
             <div class="empty-state">
                 <h2>Loading appliances…</h2>
             </div>
         </div>
+    </main>
 
-        <div class="footer">
-            <div>
-                <a href="/api">API Info</a>
-                <a href="/docs">Swagger / OpenAPI</a>
-                <a href="/devices">Devices JSON</a>
-                <a href="/generate-summary">Legacy Summary</a>
-            </div>
-            <div style="margin-top: 8px; font-size: 12px;">
-                Miele Local Server <span id="version-number"></span> · 100% Local Encrypted LAN Control
-            </div>
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div>
+            <a href="/api">API Info</a>
+            <a href="/docs">Swagger / OpenAPI</a>
+            <a href="/devices">Devices JSON</a>
+            <a href="/generate-summary">Legacy Summary</a>
         </div>
-    </div>
+        <div>
+            Miele Local Server <span id="footer-version"></span> · 100% Local Encrypted LAN Control
+        </div>
+    </footer>
 
-    <!-- Add / Setup Appliance Modal -->
+    <!-- Add / Setup Appliance Sheet -->
     <div class="modal" id="add-modal">
         <div class="modal-content">
             <div class="modal-header">
                 <div class="modal-title-wrap">
-                    <h2 class="modal-title">Add Miele Appliance</h2>
+                    <div class="sheet-kicker">Appliance Setup</div>
+                    <div class="modal-title-row">
+                        <h2 class="modal-title">Add Miele Appliance</h2>
+                    </div>
                 </div>
-                <button class="modal-close" onclick="closeAddModal()">✕</button>
+                <button class="modal-close" onclick="closeAddModal()" aria-label="Close">✕</button>
             </div>
-            <p style="font-size:13px; color:var(--text-secondary); margin:-6px 0 12px;">
-                Choose <strong>one</strong> of the methods below to connect an appliance:
-            </p>
-
-            <div class="tabs" id="add-tabs">
-                <button class="tab-btn active" data-addtab="cloud">Keep Official App</button>
-                <button class="tab-btn" data-addtab="commission">100% Local Only</button>
-                <button class="tab-btn" data-addtab="existing">With Keys</button>
-                <button class="tab-btn" data-addtab="wifi">Wi-Fi Setup</button>
-                <button class="tab-btn" data-addtab="yaml">Import YAML</button>
-            </div>
-
-            <!-- Method 1: Keep Official Miele App (Cloud Keys) -->
-            <div class="add-tab-pane" id="addtab-cloud">
-                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">
-                    <strong>Keep both working together:</strong> Fetches your household's existing <code>GroupID</code> and <code>GroupKey</code> via a one-time Miele login so both the official Miele app and Miele Local work at the same time.
+            <div class="sheet-body">
+                <p style="font-size:13px; color:var(--m3-on-surface-variant);">
+                    Choose <strong>one</strong> of the methods below to connect an appliance:
                 </p>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Miele Account Country</label>
-                        <select id="cloud-country">
-                            <option value="dk" selected>Denmark (dk)</option>
-                            <option value="de">Germany (de)</option>
-                            <option value="se">Sweden (se)</option>
-                            <option value="no">Norway (no)</option>
-                            <option value="gb">United Kingdom (gb)</option>
-                            <option value="nl">Netherlands (nl)</option>
-                            <option value="at">Austria (at)</option>
-                            <option value="ch">Switzerland (ch)</option>
-                            <option value="fr">France (fr)</option>
-                            <option value="us">United States (us)</option>
-                            <option value="au">Australia (au)</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="display:flex; align-items:flex-end;">
-                        <button class="btn btn-secondary" id="btn-cloud-login" style="width:100%;">1. Open Miele Login</button>
-                    </div>
-                </div>
-                <div id="cloud-login-link-box" style="display:none; margin-bottom:12px; font-size:12.5px; color:var(--text-secondary); background:var(--bg-primary); border:1px solid var(--border-light); border-radius:10px; padding:10px 12px;">
-                    <div><strong>Step 2:</strong> Sign in on the Miele page (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:650;">re-open login link</a>).</div>
-                    <div style="margin-top:4px;"><strong>Important:</strong> When login succeeds (or if you are already signed in), the Miele page stays spinning on <em>"PLEASE WAIT..."</em> because desktop browsers cancel the <code>miele://oauth2-code/</code> app redirect without changing the address bar.<br>Open <strong>F12 → Console</strong> (or <strong>F12 → Network</strong> with <em>Preserve log</em> checked, then reload the spinning tab), copy the <code>miele://oauth2-code/?code=...</code> URL (or the whole error line), and paste it below:</div>
-                    <details open style="margin-top:8px;">
-                        <summary style="cursor:pointer; font-weight:650; color:var(--text-secondary);">Example: Where to copy the code in F12 → Console</summary>
-                        <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:8px; border:1px solid var(--border-color);">
-                    </details>
-                </div>
-                <div class="form-grid">
-                    <div class="form-group full">
-                        <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
-                        <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
-                    </div>
-                    <div class="form-group">
-                        <label>Appliance IP Address</label>
-                        <input id="cloud-host" type="text" placeholder="10.0.0.185">
-                    </div>
-                    <div class="form-group">
-                        <label>Endpoint ID (slug, e.g. vaskemaskine)</label>
-                        <input id="cloud-endpoint" type="text" placeholder="vaskemaskine">
-                    </div>
-                    <div class="form-group full">
-                        <label>Display Name (optional)</label>
-                        <input id="cloud-name" type="text" placeholder="Miele Vaskemaskine">
-                    </div>
-                </div>
-                <button class="btn btn-primary" id="btn-cloud-exchange">2. Fetch Keys &amp; Connect</button>
-                <div id="cloud-feedback" class="feedback-box"></div>
-            </div>
 
-            <!-- Method 2: 100% Local Only (Commissioning) -->
-            <div class="add-tab-pane" id="addtab-commission" style="display:none;">
-                <div class="hint-box" style="margin-top:0; margin-bottom:12px;">
-                    <strong>Local-only mode:</strong> Generates brand-new keys directly on the appliance. The official Miele phone app will stop working for this appliance (and re-linking it in the official app later will overwrite these keys).
+                <div class="tabs" id="add-tabs">
+                    <button class="tab-btn active" data-addtab="cloud">Keep Official App</button>
+                    <button class="tab-btn" data-addtab="commission">100% Local Only</button>
+                    <button class="tab-btn" data-addtab="existing">With Keys</button>
+                    <button class="tab-btn" data-addtab="wifi">Wi-Fi Setup</button>
+                    <button class="tab-btn" data-addtab="yaml">Import YAML</button>
                 </div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Appliance IP Address</label>
-                        <input id="comm-host" type="text" placeholder="10.0.0.185">
-                    </div>
-                    <div class="form-group">
-                        <label>Endpoint ID (slug, e.g. washer, oven)</label>
-                        <input id="comm-endpoint" type="text" placeholder="washer">
-                    </div>
-                    <div class="form-group full">
-                        <label>Display Name (optional)</label>
-                        <input id="comm-name" type="text" placeholder="Miele Vaskemaskine">
-                    </div>
-                </div>
-                <button class="btn btn-primary" id="btn-commission">Pair 100% Local &amp; Add</button>
-                <div id="comm-feedback" class="feedback-box"></div>
-            </div>
 
-            <!-- Method 2: Connect with Existing Keys -->
-            <div class="add-tab-pane" id="addtab-existing" style="display:none;">
-                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                    Use this if your appliance is already paired and you have its <code>GroupID</code> and <code>GroupKey</code>.
-                </p>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Appliance IP Address</label>
-                        <input id="pair-host" type="text" placeholder="192.168.1.50">
-                    </div>
-                    <div class="form-group">
-                        <label>Endpoint ID (slug)</label>
-                        <input id="pair-endpoint" type="text" placeholder="oven">
-                    </div>
-                    <div class="form-group">
-                        <label>Display Name</label>
-                        <input id="pair-name" type="text" placeholder="Kitchen Oven H7264BP">
-                    </div>
-                    <div class="form-group">
-                        <label>Route (12-digit serial or "auto")</label>
-                        <input id="pair-route" type="text" value="auto">
-                    </div>
-                    <div class="form-group">
-                        <label>GroupID (16 hex chars)</label>
-                        <input id="pair-groupid" type="text" placeholder="8E156D44B8587D36">
-                    </div>
-                    <div class="form-group">
-                        <label>GroupKey (128 hex chars)</label>
-                        <input id="pair-groupkey" type="text" placeholder="128 hex characters...">
-                    </div>
-                    <div class="form-group full">
-                        <label>Or paste keys.json to auto-fill GroupID &amp; GroupKey</label>
-                        <textarea id="pair-keysjson" rows="3" placeholder='{"GroupID": "...", "GroupKey": "..."}'></textarea>
+                <!-- Method 1: Keep Official Miele App (Cloud Keys) -->
+                <div class="add-tab-pane" id="addtab-cloud">
+                    <div class="sheet-section">
+                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
+                            <strong>Keep both working together:</strong> Fetches your household's existing <code>GroupID</code> and <code>GroupKey</code> via a one-time Miele login so both the official Miele app and Miele Local work at the same time.
+                        </p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Miele Account Country</label>
+                                <select id="cloud-country">
+                                    <option value="dk" selected>Denmark (dk)</option>
+                                    <option value="de">Germany (de)</option>
+                                    <option value="se">Sweden (se)</option>
+                                    <option value="no">Norway (no)</option>
+                                    <option value="gb">United Kingdom (gb)</option>
+                                    <option value="nl">Netherlands (nl)</option>
+                                    <option value="at">Austria (at)</option>
+                                    <option value="ch">Switzerland (ch)</option>
+                                    <option value="fr">France (fr)</option>
+                                    <option value="us">United States (us)</option>
+                                    <option value="au">Australia (au)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="display:flex; align-items:flex-end;">
+                                <button class="m3-btn-tonal" id="btn-cloud-login" style="width:100%;">1. Open Miele Login</button>
+                            </div>
+                        </div>
+
+                        <div id="cloud-login-link-box" style="display:none; font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface); border:1px solid var(--m3-outline-variant); border-radius:16px; padding:12px;">
+                            <div><strong>Step 2:</strong> Sign in on the Miele page (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--m3-primary); font-weight:700;">re-open login link</a>).</div>
+                            <div style="margin-top:4px;"><strong>Important:</strong> When login succeeds (or if you are already signed in), the Miele page stays spinning on <em>"PLEASE WAIT..."</em> because desktop browsers cancel the <code>miele://oauth2-code/</code> app redirect without changing the address bar.<br>Open <strong>F12 → Console</strong> (or <strong>F12 → Network</strong> with <em>Preserve log</em> checked, then reload the spinning tab), copy the <code>miele://oauth2-code/?code=...</code> URL (or the whole error line), and paste it below:</div>
+                            <details open style="margin-top:8px;">
+                                <summary style="cursor:pointer; font-weight:600; color:var(--m3-on-surface-variant);">Example: Where to copy the code in F12 → Console</summary>
+                                <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:10px; border:1px solid var(--m3-outline-variant);">
+                            </details>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group full">
+                                <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
+                                <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
+                            </div>
+                            <div class="form-group">
+                                <label>Appliance IP Address</label>
+                                <input id="cloud-host" type="text" placeholder="10.0.20.13">
+                            </div>
+                            <div class="form-group">
+                                <label>Endpoint ID (slug, e.g. vaskemaskine)</label>
+                                <input id="cloud-endpoint" type="text" placeholder="vaskemaskine">
+                            </div>
+                            <div class="form-group full">
+                                <label>Display Name (optional)</label>
+                                <input id="cloud-name" type="text" placeholder="Miele Vaskemaskine">
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-cloud-exchange">2. Fetch Keys &amp; Connect</button>
+                        </div>
+                        <div id="cloud-feedback" class="feedback-box"></div>
                     </div>
                 </div>
-                <button class="btn btn-primary" id="btn-pair-existing">Connect Appliance</button>
-                <div id="pair-feedback" class="feedback-box"></div>
-            </div>
 
-            <!-- Method 3: Wi-Fi SoftAP (Optional) -->
-            <div class="add-tab-pane" id="addtab-wifi" style="display:none;">
-                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                    <strong>Optional:</strong> Only needed if the appliance is not connected to your home Wi-Fi yet. Put the appliance into <strong>Miele@home → Via App</strong> mode and connect this host to its <code>Miele@home</code> hotspot.
-                </p>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Appliance SoftAP IP</label>
-                        <input id="wifi-ap-host" type="text" value="192.168.1.1">
-                    </div>
-                    <div class="form-group">
-                        <label>Security Mode</label>
-                        <select id="wifi-sec">
-                            <option value="WPA2">WPA2</option>
-                            <option value="WPA">WPA</option>
-                            <option value="OPEN">OPEN</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Target Wi-Fi SSID</label>
-                        <input id="wifi-ssid" type="text" placeholder="MyHomeIoT">
-                    </div>
-                    <div class="form-group">
-                        <label>Wi-Fi Password</label>
-                        <input id="wifi-key" type="password" placeholder="Wi-Fi password">
+                <!-- Method 2: 100% Local Only (Commissioning) -->
+                <div class="add-tab-pane" id="addtab-commission" style="display:none;">
+                    <div class="sheet-section">
+                        <div class="hint-box">
+                            <strong>Local-only mode:</strong> Generates brand-new keys directly on the appliance. The official Miele phone app will stop working for this appliance (and re-linking it in the official app later will overwrite these keys).
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Appliance IP Address</label>
+                                <input id="comm-host" type="text" placeholder="10.0.20.13">
+                            </div>
+                            <div class="form-group">
+                                <label>Endpoint ID (slug, e.g. washer, oven)</label>
+                                <input id="comm-endpoint" type="text" placeholder="washer">
+                            </div>
+                            <div class="form-group full">
+                                <label>Display Name (optional)</label>
+                                <input id="comm-name" type="text" placeholder="Miele Vaskemaskine">
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-commission">Pair 100% Local &amp; Add</button>
+                        </div>
+                        <div id="comm-feedback" class="feedback-box"></div>
                     </div>
                 </div>
-                <button class="btn btn-primary" id="btn-wifi-provision">Send Wi-Fi Credentials</button>
-                <div id="wifi-feedback" class="feedback-box"></div>
-            </div>
 
-            <!-- Method 4: Import YAML -->
-            <div class="add-tab-pane" id="addtab-yaml" style="display:none;">
-                <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
-                    Migrate one or more appliances from an existing <code>MieleRESTServer.config</code> YAML file.
-                </p>
-                <div class="form-group">
-                    <label>Paste MieleRESTServer.config YAML</label>
-                    <textarea id="yaml-input" rows="8" placeholder="endpoints:
+                <!-- Method 3: Connect with Existing Keys -->
+                <div class="add-tab-pane" id="addtab-existing" style="display:none;">
+                    <div class="sheet-section">
+                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
+                            Use this if your appliance is already paired and you have its <code>GroupID</code> and <code>GroupKey</code>.
+                        </p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Appliance IP Address</label>
+                                <input id="pair-host" type="text" placeholder="10.0.20.13">
+                            </div>
+                            <div class="form-group">
+                                <label>Endpoint ID (slug)</label>
+                                <input id="pair-endpoint" type="text" placeholder="oven">
+                            </div>
+                            <div class="form-group">
+                                <label>Display Name</label>
+                                <input id="pair-name" type="text" placeholder="Kitchen Oven H7264BP">
+                            </div>
+                            <div class="form-group">
+                                <label>Route (12-digit serial or "auto")</label>
+                                <input id="pair-route" type="text" value="auto">
+                            </div>
+                            <div class="form-group">
+                                <label>GroupID (16 hex chars)</label>
+                                <input id="pair-groupid" type="text" placeholder="8E156D44B8587D36">
+                            </div>
+                            <div class="form-group">
+                                <label>GroupKey (128 hex chars)</label>
+                                <input id="pair-groupkey" type="text" placeholder="128 hex characters...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Or paste keys.json to auto-fill GroupID &amp; GroupKey</label>
+                                <textarea id="pair-keysjson" rows="3" placeholder='{"GroupID": "...", "GroupKey": "..."}'></textarea>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-pair-existing">Connect Appliance</button>
+                        </div>
+                        <div id="pair-feedback" class="feedback-box"></div>
+                    </div>
+                </div>
+
+                <!-- Method 4: Wi-Fi SoftAP (Optional) -->
+                <div class="add-tab-pane" id="addtab-wifi" style="display:none;">
+                    <div class="sheet-section">
+                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
+                            <strong>Optional:</strong> Only needed if the appliance is not connected to your home Wi-Fi yet. Put the appliance into <strong>Miele@home → Via App</strong> mode and connect this host to its <code>Miele@home</code> hotspot.
+                        </p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Appliance SoftAP IP</label>
+                                <input id="wifi-ap-host" type="text" value="192.168.1.1">
+                            </div>
+                            <div class="form-group">
+                                <label>Security Mode</label>
+                                <select id="wifi-sec">
+                                    <option value="WPA2">WPA2</option>
+                                    <option value="WPA">WPA</option>
+                                    <option value="OPEN">OPEN</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Target Wi-Fi SSID</label>
+                                <input id="wifi-ssid" type="text" placeholder="MyHomeIoT">
+                            </div>
+                            <div class="form-group">
+                                <label>Wi-Fi Password</label>
+                                <input id="wifi-key" type="password" placeholder="Wi-Fi password">
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-wifi-provision">Send Wi-Fi Credentials</button>
+                        </div>
+                        <div id="wifi-feedback" class="feedback-box"></div>
+                    </div>
+                </div>
+
+                <!-- Method 5: Import YAML -->
+                <div class="add-tab-pane" id="addtab-yaml" style="display:none;">
+                    <div class="sheet-section">
+                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
+                            Migrate one or more appliances from an existing <code>MieleRESTServer.config</code> YAML file.
+                        </p>
+                        <div class="form-group">
+                            <label>Paste MieleRESTServer.config YAML</label>
+                            <textarea id="yaml-input" rows="8" placeholder="endpoints:
   washer:
-    host: 192.168.1.50
+    host: 10.0.20.13
     groupId: ...
     groupKey: ...
     route: auto"></textarea>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-import-yaml">Import Appliances</button>
+                        </div>
+                        <div id="yaml-feedback" class="feedback-box"></div>
+                    </div>
                 </div>
-                <button class="btn btn-primary" id="btn-import-yaml">Import Appliances</button>
-                <div id="yaml-feedback" class="feedback-box"></div>
             </div>
         </div>
     </div>
 
-    <!-- Pairing Success Popup -->
+    <!-- Pairing Success Sheet -->
     <div class="modal" id="success-modal">
-        <div class="modal-content" style="max-width:520px;">
+        <div class="modal-content" style="max-width:480px;">
             <div class="modal-header">
                 <div class="modal-title-wrap">
-                    <h2 class="modal-title">Appliance Connected</h2>
+                    <div class="sheet-kicker">Setup Complete</div>
+                    <div class="modal-title-row">
+                        <h2 class="modal-title">Appliance Connected</h2>
+                    </div>
                 </div>
-                <button class="modal-close" onclick="closeSuccessModal()">✕</button>
+                <button class="modal-close" onclick="closeSuccessModal()" aria-label="Close">✕</button>
             </div>
-            <div class="success-hero">
-                <div class="success-icon">✓</div>
-                <h3 id="success-title" style="font-size:18px; margin-bottom:4px;">Appliance ready!</h3>
-                <p id="success-subtitle" style="font-size:13.5px; color:var(--text-secondary);"></p>
-            </div>
-            <div class="info-grid" id="success-details"></div>
-            <div id="success-keys-box" style="display:none; margin-bottom:14px;">
-                <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">
-                    Your keys are saved in the server database. You can also copy a backup of <code>keys.json</code>:
-                </p>
-                <button class="btn btn-secondary btn-sm" id="btn-copy-keys">Copy keys.json Backup</button>
-                <span id="copy-keys-status" style="font-size:12px; color:var(--text-success); margin-left:8px;"></span>
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button class="btn btn-secondary" id="btn-success-open">Open Appliance</button>
-                <button class="btn btn-primary" onclick="closeSuccessModal()">Done</button>
+            <div class="sheet-body">
+                <div class="sheet-section">
+                    <div class="success-hero">
+                        <div class="success-icon">✓</div>
+                        <h3 id="success-title" style="font-size:18px; margin-bottom:4px;">Appliance ready!</h3>
+                        <p id="success-subtitle" style="font-size:13px; color:var(--m3-on-surface-variant);"></p>
+                    </div>
+                    <div class="info-grid" id="success-details"></div>
+                </div>
+                <div class="sheet-section" id="success-keys-box" style="display:none;">
+                    <p style="font-size:12.5px; color:var(--m3-on-surface-variant);">
+                        Your keys are saved in the server database. You can also copy a backup of <code>keys.json</code>:
+                    </p>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <button class="m3-btn-tonal m3-btn-sm" id="btn-copy-keys">Copy keys.json Backup</button>
+                        <span id="copy-keys-status" style="font-size:12px; color:var(--m3-success); font-weight:600;"></span>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button class="m3-btn-outlined" id="btn-success-open">Open Appliance</button>
+                    <button class="m3-btn-filled" onclick="closeSuccessModal()">Done</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Appliance Details Modal -->
+    <!-- Appliance Details Sheet -->
     <div class="modal" id="device-modal">
         <div class="modal-content">
             <div class="modal-header">
                 <div class="modal-title-wrap">
-                    <span id="modal-icon" style="font-size:26px;">🧺</span>
-                    <h2 class="modal-title" id="modal-title">Appliance</h2>
-                    <span class="badge-pill" id="modal-tech-badge" style="background:var(--bg-primary); color:var(--text-secondary); border:1px solid var(--border-color);"></span>
+                    <div class="sheet-kicker">Appliance Details</div>
+                    <div class="modal-title-row">
+                        <span id="modal-icon" style="font-size:22px;">🧺</span>
+                        <h2 class="modal-title" id="modal-title">Appliance</h2>
+                        <span class="version-pill" id="modal-tech-badge"></span>
+                    </div>
                 </div>
-                <button class="modal-close" onclick="closeDeviceModal()">✕</button>
+                <button class="modal-close" onclick="closeDeviceModal()" aria-label="Close">✕</button>
             </div>
-
-            <div class="tabs" id="detail-tabs">
-                <button class="tab-btn active" data-tab="controls">Overview</button>
-                <button class="tab-btn" data-tab="stats">Statistics</button>
-                <button class="tab-btn" data-tab="history">History</button>
-            </div>
-
-            <!-- Overview Tab -->
-            <div class="detail-tab-pane" id="tab-controls">
-                <div id="modal-alert-banner" class="feedback-box" style="margin-top:0; margin-bottom:12px;"></div>
-                <div class="info-grid" id="modal-telemetry"></div>
-
-                <div class="controls-row">
-                    <button class="btn btn-primary" id="btn-start">▶ Start</button>
-                    <button class="btn btn-secondary" id="btn-pause">⏸ Pause</button>
-                    <button class="btn btn-secondary" id="btn-stop">⏹ Stop</button>
-                    <button class="btn btn-secondary" id="btn-wakeup">⚡ Wake Up</button>
-                    <button class="btn btn-secondary" id="btn-light-on">💡 Light On</button>
-                    <button class="btn btn-secondary" id="btn-light-off">🌑 Light Off</button>
-                    <button class="btn btn-secondary" id="btn-refresh-one">🔄 Refresh</button>
+            <div class="sheet-body">
+                <div class="tabs" id="detail-tabs">
+                    <button class="tab-btn active" data-tab="controls">Controls</button>
+                    <button class="tab-btn" data-tab="stats">📊 Statistics</button>
+                    <button class="tab-btn" data-tab="history">📈 History</button>
                 </div>
 
-                <details style="margin-bottom:10px; background:var(--bg-primary); border:1px solid var(--border-light); border-radius:12px; padding:10px 12px;">
-                    <summary style="cursor:pointer; font-size:13px; font-weight:650;">Settings (Rename / IP / Delete)</summary>
-                    <div class="form-grid" style="margin-top:10px;">
-                        <div class="form-group">
-                            <label>Display Name</label>
-                            <input id="edit-name" type="text">
-                        </div>
-                        <div class="form-group">
-                            <label>IP Address</label>
-                            <input id="edit-host" type="text">
-                        </div>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-danger btn-sm" id="btn-delete-device">Delete Appliance</button>
-                        <button class="btn btn-secondary btn-sm" id="btn-save-device">Save Changes</button>
-                    </div>
-                </details>
+                <!-- Overview / Controls Tab -->
+                <div class="detail-tab-pane" id="tab-controls">
+                    <div id="modal-alert-banner" class="feedback-box" style="margin-bottom:12px;"></div>
 
-                <details id="advanced-diagnostics" style="background:var(--bg-primary); border:1px solid var(--border-light); border-radius:12px; padding:10px 12px;">
-                    <summary style="cursor:pointer; font-size:13px; font-weight:650; color:var(--text-secondary);">Advanced &amp; Diagnostics</summary>
-                    <div class="info-grid" id="modal-tech-info" style="margin-top:10px;"></div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                        <button class="btn btn-secondary btn-sm" id="btn-probe-consumables">Check Alerts &amp; Sensors</button>
-                        <button class="btn btn-secondary btn-sm" id="btn-walk-dop2">Walk DOP2 Tree</button>
-                        <button class="btn btn-secondary btn-sm" id="btn-walk-dop2-cached">Cached DOP2</button>
+                    <div class="sheet-section" style="margin-bottom:12px;">
+                        <div class="info-grid" id="modal-telemetry"></div>
                     </div>
-                    <div id="dop2-leaf-row" style="display:flex; gap:6px; margin-bottom:10px; max-width:320px;">
-                        <input id="dop2-unit" type="number" value="2" placeholder="Unit" style="width:80px; min-height:34px; padding:4px 8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary);">
-                        <input id="dop2-attr" type="number" value="256" placeholder="Attr" style="width:80px; min-height:34px; padding:4px 8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary);">
-                        <button class="btn btn-secondary btn-sm" id="btn-read-leaf">Read DOP2 Leaf</button>
+
+                    <div class="sheet-section" style="margin-bottom:12px;">
+                        <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; color:var(--m3-on-surface-variant);">Actions</div>
+                        <div class="controls-row">
+                            <button class="m3-btn-filled" id="btn-start">▶ Start</button>
+                            <button class="m3-btn-tonal" id="btn-pause">⏸ Pause</button>
+                            <button class="m3-btn-danger" id="btn-stop">⏹ Stop</button>
+                            <button class="m3-btn-tonal" id="btn-wakeup">⚡ Wake Up</button>
+                            <button class="m3-btn-outlined" id="btn-light-on">💡 Light On</button>
+                            <button class="m3-btn-outlined" id="btn-light-off">🌑 Light Off</button>
+                            <button class="m3-btn-outlined" id="btn-refresh-one">🔄 Refresh</button>
+                        </div>
                     </div>
-                    <pre class="json-view" id="diag-output" style="display:none;"></pre>
-                </details>
+
+                    <details class="sheet-section" style="margin-bottom:12px;">
+                        <summary style="cursor:pointer; font-size:13px; font-weight:700;">Settings (Rename / IP / Delete)</summary>
+                        <div class="form-grid" style="margin-top:10px;">
+                            <div class="form-group">
+                                <label>Display Name</label>
+                                <input id="edit-name" type="text">
+                            </div>
+                            <div class="form-group">
+                                <label>IP Address</label>
+                                <input id="edit-host" type="text">
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                            <button class="m3-btn-danger m3-btn-sm" id="btn-delete-device">Delete Appliance</button>
+                            <button class="m3-btn-filled m3-btn-sm" id="btn-save-device">Save Changes</button>
+                        </div>
+                    </details>
+
+                    <details id="advanced-diagnostics" class="sheet-section">
+                        <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--m3-on-surface-variant);">Advanced &amp; Diagnostics</summary>
+                        <div class="info-grid" id="modal-tech-info" style="margin-top:10px;"></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                            <button class="m3-btn-tonal m3-btn-sm" id="btn-probe-consumables">Check Alerts &amp; Sensors</button>
+                            <button class="m3-btn-outlined m3-btn-sm" id="btn-walk-dop2">Walk DOP2 Tree</button>
+                            <button class="m3-btn-outlined m3-btn-sm" id="btn-walk-dop2-cached">Cached DOP2</button>
+                        </div>
+                        <div id="dop2-leaf-row" style="display:flex; gap:8px; margin-top:10px; max-width:340px; align-items:center;">
+                            <input id="dop2-unit" class="m3-input" type="number" value="2" placeholder="Unit" style="width:86px; padding:7px 10px;">
+                            <input id="dop2-attr" class="m3-input" type="number" value="256" placeholder="Attr" style="width:86px; padding:7px 10px;">
+                            <button class="m3-btn-outlined m3-btn-sm" id="btn-read-leaf">Read DOP2 Leaf</button>
+                        </div>
+                        <pre class="json-view" id="diag-output" style="display:none; margin-top:10px;"></pre>
+                    </details>
+                </div>
+
+                <!-- Statistics Tab -->
+                <div class="detail-tab-pane" id="tab-stats" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                        <span style="font-size:13px; color:var(--m3-on-surface-variant);">Local cycle log &amp; usage breakdown (kept permanently).</span>
+                        <select id="stats-days" class="m3-select m3-select-sm">
+                            <option value="7">Last 7 days</option>
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="365">Last year</option>
+                            <option value="0">All time</option>
+                        </select>
+                    </div>
+
+                    <div class="sheet-section" style="margin-bottom:12px;">
+                        <div class="info-grid" id="stats-kpis"></div>
+                    </div>
+
+                    <div class="stats-charts-grid" style="display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; margin-bottom:12px;">
+                        <div class="sheet-section">
+                            <div style="font-size:12px; font-weight:700; color:var(--m3-on-surface-variant);">Programs</div>
+                            <div class="chart-mini-box"><canvas id="stats-program-chart"></canvas></div>
+                        </div>
+                        <div class="sheet-section">
+                            <div style="font-size:12px; font-weight:700; color:var(--m3-on-surface-variant);">Time of Day</div>
+                            <div class="chart-mini-box"><canvas id="stats-hour-chart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <details class="sheet-section" style="margin-bottom:12px;">
+                        <summary style="cursor:pointer; font-size:13px; font-weight:700;">Optional: Energy &amp; Water Estimates per Program</summary>
+                        <p style="font-size:12px; color:var(--m3-on-surface-variant); margin:6px 0 8px;">
+                            For appliances without DOP2 energy sensors (like WSF363), enter estimated kWh and litres per program.
+                        </p>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Program Name (matched to logged Miele ID)</label>
+                                <select id="est-program-select">
+                                    <option value="">Select program…</option>
+                                    <option value="Cotton">Cotton</option>
+                                    <option value="EuropeanUnionEcoMode">ECO 40-60 (EuropeanUnionEcoMode)</option>
+                                    <option value="ExpressTwentyMinutes">Express 20 (ExpressTwentyMinutes)</option>
+                                    <option value="DrainSpin">Drain / Spin (DrainSpin)</option>
+                                    <option value="MinimumIron">Minimum Iron (MinimumIron)</option>
+                                    <option value="Delicates">Delicates</option>
+                                    <option value="Wool">Wool</option>
+                                    <option value="DarkGarmentsDenim">Dark Garments / Denim (DarkGarmentsDenim)</option>
+                                    <option value="Shirts">Shirts</option>
+                                    <option value="Outdoor">Outdoor</option>
+                                    <option value="CottonHygiene">Cotton Hygiene (CottonHygiene)</option>
+                                    <option value="HandWash">Hand Wash (HandWash)</option>
+                                    <option value="SyntheticBedding">Synthetic Bedding (SyntheticBedding)</option>
+                                    <option value="Maintenance">Maintenance</option>
+                                    <option value="__custom__">Other / Custom name…</option>
+                                </select>
+                                <input id="est-program" type="text" placeholder="Custom program name (e.g. Hygiene)" style="display:none; margin-top:6px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Energy (kWh) / Water (L)</label>
+                                <div style="display:flex; gap:6px; align-items:center;">
+                                    <input id="est-kwh" type="number" step="0.01" min="0" placeholder="0.85">
+                                    <input id="est-litres" type="number" step="1" min="0" placeholder="45">
+                                    <button class="m3-btn-tonal m3-btn-sm" id="btn-save-estimate">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="est-list" style="font-size:12px; color:var(--m3-on-surface-variant); margin-top:6px;"></div>
+                    </details>
+
+                    <div class="sheet-section">
+                        <div style="font-size:12px; font-weight:700; color:var(--m3-on-surface-variant); text-transform:uppercase;">Recent Runs</div>
+                        <div id="stats-runs-list" class="m3-table-wrap"></div>
+                    </div>
+                </div>
+
+                <!-- History Tab -->
+                <div class="detail-tab-pane" id="tab-history" style="display:none;">
+                    <div class="sheet-section">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span style="font-size:13px; color:var(--m3-on-surface-variant);">Recorded state history</span>
+                            <select id="history-hours" class="m3-select m3-select-sm">
+                                <option value="24">Last 24 hours</option>
+                                <option value="168">Last 7 days</option>
+                                <option value="720">Last 30 days</option>
+                            </select>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="history-chart"></canvas>
+                        </div>
+                        <div id="history-msg" style="text-align:center; color:var(--m3-on-surface-variant); font-size:12.5px;"></div>
+                    </div>
+                </div>
             </div>
+        </div>
+    </div>
 
-            <!-- Statistics Tab -->
-            <div class="detail-tab-pane" id="tab-stats" style="display:none;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-                    <span style="font-size:13px; color:var(--text-secondary);">Local cycle log &amp; usage breakdown (kept permanently).</span>
-                    <select id="stats-days" style="min-height:36px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary);">
+    <!-- Global Statistics Sheet -->
+    <div class="modal" id="global-stats-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrap">
+                    <div class="sheet-kicker">Household Overview</div>
+                    <div class="modal-title-row">
+                        <h2 class="modal-title">📊 Home Appliance Statistics</h2>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeGlobalStatsModal()" aria-label="Close">✕</button>
+            </div>
+            <div class="sheet-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:13px; color:var(--m3-on-surface-variant);">Combined cycle statistics across all local appliances.</span>
+                    <select id="global-stats-days" class="m3-select m3-select-sm">
                         <option value="7">Last 7 days</option>
                         <option value="30" selected>Last 30 days</option>
                         <option value="365">Last year</option>
                         <option value="0">All time</option>
                     </select>
                 </div>
-                <div class="info-grid" id="stats-kpis"></div>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                    <div style="background:var(--bg-primary); border:1px solid var(--border-light); border-radius:12px; padding:12px;">
-                        <div style="font-size:12px; font-weight:650; color:var(--text-secondary); margin-bottom:8px;">Programs</div>
-                        <div style="height:180px; position:relative;"><canvas id="stats-program-chart"></canvas></div>
-                    </div>
-                    <div style="background:var(--bg-primary); border:1px solid var(--border-light); border-radius:12px; padding:12px;">
-                        <div style="font-size:12px; font-weight:650; color:var(--text-secondary); margin-bottom:8px;">Time of Day</div>
-                        <div style="height:180px; position:relative;"><canvas id="stats-hour-chart"></canvas></div>
-                    </div>
+                <div class="sheet-section">
+                    <div class="info-grid" id="global-stats-kpis"></div>
                 </div>
-                <details style="margin-bottom:14px; background:var(--bg-primary); border:1px solid var(--border-light); border-radius:12px; padding:10px 12px;">
-                    <summary style="cursor:pointer; font-size:13px; font-weight:650;">Optional: Energy &amp; Water Estimates per Program</summary>
-                    <p style="font-size:12px; color:var(--text-secondary); margin:6px 0 10px;">
-                        For appliances without DOP2 energy sensors (like WSF363), you can enter estimated kWh and litres per program.
-                    </p>
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label>Program Name (matched to logged Miele ID)</label>
-                            <select id="est-program-select">
-                                <option value="">Select program…</option>
-                                <option value="Cotton">Cotton</option>
-                                <option value="EuropeanUnionEcoMode">ECO 40-60 (EuropeanUnionEcoMode)</option>
-                                <option value="ExpressTwentyMinutes">Express 20 (ExpressTwentyMinutes)</option>
-                                <option value="DrainSpin">Drain / Spin (DrainSpin)</option>
-                                <option value="MinimumIron">Minimum Iron (MinimumIron)</option>
-                                <option value="Delicates">Delicates</option>
-                                <option value="Wool">Wool</option>
-                                <option value="DarkGarmentsDenim">Dark Garments / Denim (DarkGarmentsDenim)</option>
-                                <option value="Shirts">Shirts</option>
-                                <option value="Outdoor">Outdoor</option>
-                                <option value="CottonHygiene">Cotton Hygiene (CottonHygiene)</option>
-                                <option value="HandWash">Hand Wash (HandWash)</option>
-                                <option value="SyntheticBedding">Synthetic Bedding (SyntheticBedding)</option>
-                                <option value="Maintenance">Maintenance</option>
-                                <option value="__custom__">Other / Custom name…</option>
-                            </select>
-                            <input id="est-program" type="text" placeholder="Custom program name (e.g. Hygiene)" style="display:none; margin-top:6px;">
-                        </div>
-                        <div class="form-group">
-                            <label>Energy (kWh) / Water (L)</label>
-                            <div style="display:flex; gap:6px;">
-                                <input id="est-kwh" type="number" step="0.01" min="0" placeholder="0.85">
-                                <input id="est-litres" type="number" step="1" min="0" placeholder="45">
-                                <button class="btn btn-secondary btn-sm" id="btn-save-estimate">Save</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="est-list" style="font-size:12px; color:var(--text-secondary); margin-top:6px;"></div>
-                </details>
-                <div style="font-size:12.5px; font-weight:650; color:var(--text-secondary); margin-bottom:6px;">Recent Runs</div>
-                <div id="stats-runs-list" style="max-height:220px; overflow:auto; border:1px solid var(--border-light); border-radius:12px;"></div>
-            </div>
-
-            <!-- History Tab -->
-            <div class="detail-tab-pane" id="tab-history" style="display:none;">
-                <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-                    <select id="history-hours" style="min-height:36px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary);">
-                        <option value="24">Last 24 hours</option>
-                        <option value="168">Last 7 days</option>
-                        <option value="720">Last 30 days</option>
-                    </select>
+                <div class="sheet-section">
+                    <div style="font-size:12px; font-weight:700; color:var(--m3-on-surface-variant); text-transform:uppercase;">Recent Cycles</div>
+                    <div id="global-stats-runs" class="m3-table-wrap"></div>
                 </div>
-                <div class="chart-container">
-                    <canvas id="history-chart"></canvas>
-                </div>
-                <div id="history-msg" style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:8px;"></div>
             </div>
-        </div>
-    </div>
-
-    <!-- Global Statistics Modal -->
-    <div class="modal" id="global-stats-modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title-wrap">
-                    <h2 class="modal-title">📊 Home Appliance Statistics</h2>
-                </div>
-                <button class="modal-close" onclick="closeGlobalStatsModal()">✕</button>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <span style="font-size:13px; color:var(--text-secondary);">Combined cycle statistics across all local appliances.</span>
-                <select id="global-stats-days" style="min-height:36px; padding:6px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary);">
-                    <option value="7">Last 7 days</option>
-                    <option value="30" selected>Last 30 days</option>
-                    <option value="365">Last year</option>
-                    <option value="0">All time</option>
-                </select>
-            </div>
-            <div class="info-grid" id="global-stats-kpis"></div>
-            <div style="font-size:12.5px; font-weight:650; color:var(--text-secondary); margin-bottom:6px;">Recent Cycles</div>
-            <div id="global-stats-runs" style="max-height:280px; overflow:auto; border:1px solid var(--border-light); border-radius:12px;"></div>
         </div>
     </div>
 
     <script>
         let devices = [];
         let currentDevice = null;
+        let expandedDeviceId = null;
+        let activeFilter = "all";
+        let serverVersion = "1.2.0";
+        let lastServerUpdate = null;
         let eventSource = null;
         let chartJsLoaded = false;
         let historyChart = null;
+        let statsProgramChart = null;
+        let statsHourChart = null;
 
         const CATEGORY_ICONS = {
             washer: "🧺",
@@ -995,29 +1643,42 @@
             return div.innerHTML;
         }
 
+        let bannerTimer = null;
         function showBanner(msg, isError = false) {
             const el = document.getElementById("global-banner");
-            el.textContent = msg;
-            el.className = "banner " + (isError ? "error" : "success");
-            setTimeout(() => { el.className = "banner"; }, 5000);
+            document.getElementById("global-banner-text").textContent = msg;
+            el.className = "toast-banner show " + (isError ? "error" : "success");
+            if (bannerTimer) clearTimeout(bannerTimer);
+            bannerTimer = setTimeout(hideBanner, 5000);
+        }
+        function hideBanner() {
+            document.getElementById("global-banner").classList.remove("show");
         }
 
-        // Theme toggle
+        // Theme toggle (syncs with Material 3 Light Google Mist / Dark Midnight Slate)
+        function applyThemeMetaColor(theme) {
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+                meta.setAttribute("content", theme === "dark" ? "#11141a" : "#e8eef6");
+            }
+        }
+        function getEffectiveTheme() {
+            const cur = document.documentElement.getAttribute("data-theme");
+            if (cur) return cur;
+            return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
         function initTheme() {
             const saved = localStorage.getItem("miele-theme");
             if (saved) document.documentElement.setAttribute("data-theme", saved);
             updateThemeIcon();
         }
         function updateThemeIcon() {
-            const cur = document.documentElement.getAttribute("data-theme");
-            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-            const isDark = cur === "dark" || (!cur && prefersDark);
-            document.getElementById("theme-toggle").textContent = isDark ? "☀️" : "🌙";
+            const eff = getEffectiveTheme();
+            applyThemeMetaColor(eff);
+            document.getElementById("theme-toggle").textContent = eff === "dark" ? "☀️" : "🌙";
         }
         document.getElementById("theme-toggle").addEventListener("click", () => {
-            const cur = document.documentElement.getAttribute("data-theme");
-            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-            const next = (cur === "dark" || (!cur && prefersDark)) ? "light" : "dark";
+            const next = getEffectiveTheme() === "dark" ? "light" : "dark";
             document.documentElement.setAttribute("data-theme", next);
             localStorage.setItem("miele-theme", next);
             updateThemeIcon();
@@ -1083,101 +1744,263 @@
             return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         }
 
-        function getCardStateClass(d) {
+        function getDeviceBucket(d) {
             const st = d.state || {};
-            if (d.last_error && !d.state) return "state-error";
             const code = st.Status;
-            if (st.SignalFailure || code === 8 || code === 9) return "state-error";
-            if (code === 5 || code === 11 || code === 13 || code === 14 || code === 15) return "state-running";
-            if (code === 3 || code === 4 || code === 6) return "state-ready";
-            if (code === 7) return "state-done";
-            if (code === 2 || code === 10) return "state-standby";
-            return "state-off";
+            if (code === 5 || code === 6 || code === 11 || code === 13 || code === 14 || code === 15) return "active";
+            if (code === 3 || code === 4 || code === 7 || st.RemoteStartReady) return "ready";
+            return "idle";
+        }
+
+        function getRowStateVisual(d) {
+            const st = d.state || {};
+            const code = st.Status;
+            if (d.last_error || st.SignalFailure || code === 8 || code === 9) {
+                return { rowCls: "is-error", dotCls: "dot-alert", hintCls: "alert" };
+            }
+            if (code === 5 || code === 11 || code === 13 || code === 14 || code === 15) {
+                return { rowCls: "is-running", dotCls: "dot-running", hintCls: "running" };
+            }
+            if (code === 3 || code === 4 || code === 6 || st.RemoteStartReady) {
+                return { rowCls: "is-ready", dotCls: "dot-ready", hintCls: "ready" };
+            }
+            if (code === 7) {
+                return { rowCls: "is-done", dotCls: "dot-done", hintCls: "done" };
+            }
+            if (code === 2 || code === 10) {
+                return { rowCls: "", dotCls: "dot-standby", hintCls: "warning" };
+            }
+            return { rowCls: "is-off", dotCls: "dot-off", hintCls: "" };
+        }
+
+        function renderHeaderSummary() {
+            const activeCnt = devices.filter(d => getDeviceBucket(d) === "active").length;
+            const errCnt = devices.filter(d => Boolean(d.last_error)).length;
+            const parts = [`${devices.length} ${devices.length === 1 ? "appliance" : "appliances"}`];
+            if (activeCnt > 0) parts.push(`${activeCnt} running`);
+            if (errCnt > 0) parts.push(`⚠️ ${errCnt} offline`);
+            if (lastServerUpdate) {
+                parts.push(`Updated ${new Date(lastServerUpdate * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+            }
+            document.getElementById("header-sub").textContent = parts.join(" · ");
+        }
+
+        function renderFilterChips() {
+            const total = devices.length;
+            const activeCnt = devices.filter(d => getDeviceBucket(d) === "active").length;
+            const readyCnt = devices.filter(d => getDeviceBucket(d) === "ready").length;
+            const idleCnt = devices.filter(d => getDeviceBucket(d) === "idle").length;
+
+            const map = {
+                "chip-all": `All (${total})`,
+                "chip-active": `Running (${activeCnt})`,
+                "chip-ready": `Ready / Done (${readyCnt})`,
+                "chip-idle": `Standby / Off (${idleCnt})`,
+            };
+            Object.entries(map).forEach(([id, label]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = label;
+                el.classList.toggle("active", id === `chip-${activeFilter}`);
+            });
+        }
+
+        function setFilter(f) {
+            activeFilter = f;
+            renderFilterChips();
+            renderDevices();
+        }
+
+        function toggleExpandDevice(deviceId) {
+            expandedDeviceId = expandedDeviceId === deviceId ? null : deviceId;
+            renderDevices();
+        }
+
+        async function runInlineDeviceAction(deviceId, path, body = null) {
+            const opts = { method: "POST", headers: {} };
+            if (body !== null) {
+                opts.headers["Content-Type"] = "application/json";
+                opts.body = JSON.stringify(body);
+            }
+            const resp = await fetch(`/devices/${deviceId}${path}`, opts);
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                showBanner(data.error || data.detail || "Action failed", true);
+                return;
+            }
+            showBanner("Command sent successfully");
+            await loadStatusAndDevices();
+        }
+
+        function openRepairForDevice(deviceId, tabName) {
+            const dev = devices.find(d => d.device_id === deviceId);
+            if (!dev) return;
+            openAddModal(tabName, {
+                host: dev.host || "",
+                endpoint: dev.endpoint || "",
+                name: dev.name || "",
+            });
         }
 
         function renderDevices() {
-            const grid = document.getElementById("devices-grid");
-            document.getElementById("device-count").textContent = devices.length;
+            const listEl = document.getElementById("devices-grid");
+            renderHeaderSummary();
+            renderFilterChips();
 
             if (devices.length === 0) {
-                grid.innerHTML = `
+                listEl.innerHTML = `
                     <div class="empty-state">
                         <h2>No Miele appliances configured yet</h2>
-                        <p>Commission a Miele@home appliance on your LAN, connect an appliance with existing keys, or import a MieleRESTServer YAML config.</p>
-                        <button class="btn btn-primary" onclick="openAddModal()">+ Add First Appliance</button>
+                        <p>Connect your Miele appliance with your household app keys, pair 100% locally on LAN, or import a MieleRESTServer YAML config.</p>
+                        <button class="m3-btn-filled" onclick="openAddModal()">+ Add First Appliance</button>
                     </div>`;
                 return;
             }
 
-            grid.innerHTML = devices.map(d => {
+            const visible = activeFilter === "all"
+                ? devices
+                : devices.filter(d => getDeviceBucket(d) === activeFilter);
+
+            if (visible.length === 0) {
+                listEl.innerHTML = `<div class="pill-row"><div style="text-align:center; padding:30px; color:var(--m3-on-surface-variant); font-size:13.5px;">No appliances match this filter.</div></div>`;
+                return;
+            }
+
+            listEl.innerHTML = visible.map(d => {
                 const st = d.state || {};
                 const icon = CATEGORY_ICONS[d.category] || "🔌";
-                const stateCls = getCardStateClass(d);
+                const vis = getRowStateVisual(d);
                 const offOrIdle = isApplianceIdleOrOff(st);
                 const activeCycle = isProgramActiveOrQueued(st);
-                const statusText = st.DeepSleep
-                    ? "Off · Sleep"
-                    : (formatEnumLabel(st.DecodedStatus) || (d.last_error ? "Offline" : "Unknown"));
+                const isExpanded = expandedDeviceId === d.device_id;
+
+                const statusText = d.last_error
+                    ? formatShortError(d.last_error)
+                    : (st.DeepSleep ? "Off · Deep Sleep" : (formatEnumLabel(st.DecodedStatus) || "Unknown"));
                 const progName = formatEnumLabel(st.DecodedProgramID);
                 const phaseName = formatEnumLabel(st.DecodedProgramPhase, true);
 
-                let prog = d.decoded_device_type || "Idle";
-                if (offOrIdle) {
-                    prog = progName ? `Last: ${progName}` : (d.decoded_device_type || "Standby");
+                let hintText = statusText;
+                if (d.last_error) {
+                    hintText = `⚠️ ${formatShortError(d.last_error)}${d.host ? " · " + d.host : ""}`;
+                } else if (st.SignalFailure) {
+                    hintText = "⚠️ Fault reported · Check display";
+                } else if (activeCycle) {
+                    const bits = [progName, phaseName].filter(Boolean);
+                    hintText = bits.length ? bits.join(" · ") : statusText;
                 } else if (st.Status === 7) {
-                    prog = progName ? `${progName} · Finished` : "Finished";
-                } else if (progName) {
-                    prog = phaseName ? `${progName} · ${phaseName}` : progName;
-                } else if (phaseName) {
-                    prog = phaseName;
+                    hintText = progName ? `✓ ${progName} · Finished` : "✓ Finished";
+                } else if (st.RemoteStartReady) {
+                    hintText = progName ? `▶ Remote Ready · ${progName}` : "▶ Remote Start Ready";
+                } else if (offOrIdle) {
+                    hintText = progName ? `${statusText} · Last: ${progName}` : `${statusText}${d.decoded_device_type ? " · " + d.decoded_device_type : ""}`;
+                } else {
+                    hintText = [statusText, progName].filter(Boolean).join(" · ");
                 }
 
                 const pct = activeCycle ? Math.max(0, Math.min(100, Number(st.ProgressPercent || 0))) : 0;
                 const rem = activeCycle ? st.RemainingMinutes : null;
                 const eta = formatFinishEta(rem);
 
-                const badges = [];
-                if (st.SignalDoor) badges.push("🚪 Door");
-                if (st.SignalInfo) badges.push("ℹ️ Info");
-                if (st.SignalFailure) badges.push("⚠️ Fault");
-                if (st.RemoteStartReady) badges.push("▶ Remote Ready");
-                else if (d.remote_start_capable) badges.push("📡 Remote");
+                const rightMain = activeCycle
+                    ? (rem > 0 ? formatDuration(rem) : `${pct}%`)
+                    : statusText;
+                const rightSub = activeCycle && rem > 0
+                    ? `${pct}%${eta ? " · ~" + eta : ""}`
+                    : (st.SignalDoor ? "🚪 Door open" : (d.host || ""));
 
-                const metrics = [];
+                const isRunning = st.Status === 5 || st.Status === 6;
+                const hasLight = st.Light !== undefined && st.Light !== 0;
+
+                const metricChips = [];
+                metricChips.push(`<span class="source-tag ${d.last_error ? "err" : "ok"}">${d.last_error ? "🔴 Offline" : "🟢 Online"}</span>`);
+                metricChips.push(`<span class="source-tag local">${st.SignalDoor ? "🚪 Door Open" : "🔒 Door Closed"}</span>`);
+                if (st.RemoteStartReady) metricChips.push(`<span class="source-tag local">▶ Remote Ready</span>`);
                 if (!offOrIdle) {
-                    if (st.CurrentTemperature != null) metrics.push(`🌡 ${st.CurrentTemperature}°C`);
-                    if (st.TargetTemperatureValue != null) metrics.push(`🎯 ${st.TargetTemperatureValue}°C`);
-                    if (activeCycle && st.SpinningSpeed && st.SpinningSpeed > 0) metrics.push(`🌀 ${st.SpinningSpeed} rpm`);
-                    if (activeCycle && st.StartDelayMinutes > 0) metrics.push(`⏳ Delay ${formatDuration(st.StartDelayMinutes)}`);
+                    if (st.CurrentTemperature != null) metricChips.push(`<span>🌡 ${st.CurrentTemperature}°C</span>`);
+                    if (st.TargetTemperatureValue != null) metricChips.push(`<span>🎯 ${st.TargetTemperatureValue}°C</span>`);
+                    if (activeCycle && st.SpinningSpeed && st.SpinningSpeed > 0) metricChips.push(`<span>🌀 ${st.SpinningSpeed} rpm</span>`);
+                    if (activeCycle && st.StartDelayMinutes > 0) metricChips.push(`<span>⏳ Delay ${formatDuration(st.StartDelayMinutes)}</span>`);
                 }
 
-                const footerRight = rem > 0
-                    ? `${formatDuration(rem)} left${eta ? " · ~" + eta : ""}`
-                    : (d.last_error ? formatShortError(d.last_error) : (st.DeepSleep ? "Deep sleep" : (d.host || "")));
+                const is404 = d.last_error && String(d.last_error).includes("HTTP 404");
 
                 return `
-                    <div class="device-card ${stateCls}" onclick="openDeviceModal(${d.device_id})">
-                        <div class="card-top">
-                            <div class="card-icon">${icon}</div>
-                            <div class="card-badges">
-                                ${badges.map(b => `<span class="badge-pill">${escapeHtml(b)}</span>`).join("")}
-                            </div>
-                        </div>
-                        <div class="card-main">
-                            <div class="card-status">${escapeHtml(statusText)}</div>
-                            <div class="card-program">${escapeHtml(prog)}</div>
-                            ${metrics.length ? `<div class="card-metrics">${metrics.map(m => `<span>${escapeHtml(m)}</span>`).join("")}</div>` : ""}
-                        </div>
-                        <div>
-                            ${rem > 0 || pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
-                            <div class="card-footer">
-                                <div>
-                                    <div class="card-name">${escapeHtml(d.name)}</div>
-                                    <div class="card-sub">${escapeHtml(d.tech_type || d.endpoint)}</div>
+                    <div class="pill-row ${vis.rowCls} ${isExpanded ? "is-expanded" : ""}" data-device-id="${d.device_id}">
+                        <div class="pill-row-header" onclick="toggleExpandDevice(${d.device_id})">
+                            <div class="pill-row-left">
+                                <span class="status-dot ${vis.dotCls}"></span>
+                                <span class="appliance-icon-badge">${icon}</span>
+                                <div class="room-title-wrap">
+                                    <div class="room-title-line">
+                                        <span class="room-title">${escapeHtml(d.name)}</span>
+                                        ${d.tech_type ? `<span class="tech-mini-pill">${escapeHtml(d.tech_type)}</span>` : ""}
+                                    </div>
+                                    <div class="room-hint ${vis.hintCls}">${escapeHtml(hintText)}</div>
                                 </div>
-                                <div style="text-align:right">${escapeHtml(footerRight)}</div>
+                            </div>
+                            <div class="pill-row-right">
+                                <div class="row-right-metric">
+                                    <div class="room-temp-big">${escapeHtml(rightMain)}</div>
+                                    ${rightSub ? `<div class="room-sub-right">${escapeHtml(rightSub)}</div>` : ""}
+                                </div>
+                                <span class="row-chevron">${isExpanded ? "⌃" : "⌄"}</span>
                             </div>
                         </div>
+                        ${isExpanded ? `
+                            <div class="pill-row-body" onclick="event.stopPropagation();">
+                                ${d.last_error ? `
+                                    <div class="alert-strip">
+                                        <span>${is404 ? "⚠️ Key mismatch or appliance asleep (HTTP 404)" : "⚠️ " + escapeHtml(d.last_error)}</span>
+                                        ${is404 ? `
+                                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <button class="m3-btn-filled m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'cloud')">Fix Keys</button>
+                                                <button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'commission')">Re-pair Local</button>
+                                            </div>
+                                        ` : ""}
+                                    </div>
+                                ` : ""}
+                                ${st.SignalInfo ? `
+                                    <div class="info-strip">
+                                        <span>ℹ️ Info alert active on appliance (check salt, rinse aid, or detergent).</span>
+                                    </div>
+                                ` : ""}
+                                <div class="expanded-panel">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                                        <div>
+                                            <div style="font-size:12px; color:var(--m3-on-surface-variant);">
+                                                ${activeCycle ? "Active Cycle" : (st.Status === 7 ? "Cycle Finished" : "Standby / Program")}
+                                            </div>
+                                            <div style="font-size:17px; font-weight:650;">
+                                                ${escapeHtml(progName || d.decoded_device_type || statusText)}
+                                            </div>
+                                        </div>
+                                        ${activeCycle ? `<div style="font-size:14px; font-weight:700; color:var(--m3-running);">${pct}%${rem > 0 ? " · " + formatDuration(rem) + " left" : ""}</div>` : ""}
+                                    </div>
+                                    ${activeCycle || pct > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+                                    <div class="controls-row">
+                                        <button class="m3-btn-filled m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/start', { wake_first: true })">▶ Start</button>
+                                        ${isRunning ? `<button class="m3-btn-tonal m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/pause')">⏸ Pause</button>` : ""}
+                                        ${isRunning ? `<button class="m3-btn-danger m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/stop')">⏹ Stop</button>` : ""}
+                                        ${!isRunning ? `<button class="m3-btn-tonal m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/wakeup')">⚡ Wake Up</button>` : ""}
+                                        ${hasLight ? `<button class="m3-btn-outlined m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/light', { on: true })">💡 Light On</button>` : ""}
+                                        ${hasLight ? `<button class="m3-btn-outlined m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/light', { on: false })">🌑 Light Off</button>` : ""}
+                                        <button class="m3-btn-outlined m3-btn-sm" onclick="runInlineDeviceAction(${d.device_id}, '/refresh')">🔄 Refresh</button>
+                                    </div>
+                                </div>
+                                <div class="inline-metrics">
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        ${metricChips.join("")}
+                                    </div>
+                                    <span>${escapeHtml([d.host, d.xkm_tech_type ? d.xkm_tech_type + " " + (d.xkm_release_version || "") : ""].filter(Boolean).join(" · "))}</span>
+                                </div>
+                                <div class="row-actions-bar">
+                                    <button class="m3-btn-tonal" onclick="openDeviceModal(${d.device_id}, 'stats')">📊 Statistics &amp; Estimates</button>
+                                    <button class="m3-btn-tonal" onclick="openDeviceModal(${d.device_id}, 'history')">📈 History Chart</button>
+                                    <button class="m3-btn-outlined" onclick="openDeviceModal(${d.device_id}, 'controls')">⚙️ Settings &amp; Diagnostics</button>
+                                </div>
+                            </div>
+                        ` : ""}
                     </div>
                 `;
             }).join("");
@@ -1188,15 +2011,18 @@
                 const [statusResp, devResp] = await Promise.all([fetch("/status"), fetch("/devices")]);
                 if (statusResp.ok) {
                     const st = await statusResp.json();
-                    document.getElementById("version-number").textContent = "v" + st.version;
+                    serverVersion = st.version || "1.2.0";
+                    lastServerUpdate = st.last_update || null;
+                    document.getElementById("version-number").textContent = "v" + serverVersion;
+                    document.getElementById("footer-version").textContent = "v" + serverVersion;
                     document.getElementById("home-name").textContent = st.home_name || "Miele Local Server";
-                    document.getElementById("last-update").textContent = st.last_update
-                        ? new Date(st.last_update * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                        : "—";
                 }
                 if (devResp.ok) {
                     const data = await devResp.json();
                     devices = data.devices || [];
+                    if (expandedDeviceId === null && devices.length === 1) {
+                        expandedDeviceId = devices[0].device_id;
+                    }
                     renderDevices();
                     if (currentDevice) {
                         const updated = devices.find(x => x.device_id === currentDevice.device_id);
@@ -1219,7 +2045,7 @@
 
             eventSource.onopen = () => {
                 dot.classList.add("connected");
-                label.textContent = "Connected";
+                label.textContent = "Live";
             };
             eventSource.onmessage = (evt) => {
                 try {
@@ -1436,7 +2262,7 @@
             const endpoint_name = document.getElementById("comm-endpoint").value.trim() || "washer";
             const display_name = document.getElementById("comm-name").value.trim() || null;
             if (!host) {
-                setFeedback("comm-feedback", "error", "IP address required", "Please enter the appliance IP address (e.g. 10.0.0.185).");
+                setFeedback("comm-feedback", "error", "IP address required", "Please enter the appliance IP address (e.g. 10.0.20.13).");
                 return;
             }
             btn.disabled = true;
@@ -1592,8 +2418,8 @@
             }
         });
 
-        // Device Details Modal
-        function openDeviceModal(deviceId) {
+        // Device Details Sheet
+        function openDeviceModal(deviceId, initialTab = "controls") {
             currentDevice = devices.find(d => d.device_id === deviceId);
             if (!currentDevice) return;
             document.getElementById("modal-icon").textContent = CATEGORY_ICONS[currentDevice.category] || "🔌";
@@ -1603,11 +2429,14 @@
             document.getElementById("edit-name").value = currentDevice.name;
             document.getElementById("edit-host").value = currentDevice.host;
             renderModalTelemetry();
-            switchDetailTab("controls");
+            switchDetailTab(initialTab);
             document.getElementById("device-modal").classList.add("open");
+            const sb = document.querySelector("#device-modal .sheet-body");
+            if (sb) sb.scrollTop = 0;
         }
 
         function closeDeviceModal() {
+            if (historyChart) { historyChart.destroy(); historyChart = null; }
             document.getElementById("device-modal").classList.remove("open");
             currentDevice = null;
         }
@@ -1650,7 +2479,7 @@
                 const is404 = String(currentDevice.last_error).includes("HTTP 404");
                 alertBanner.className = "feedback-box error";
                 alertBanner.innerHTML = is404
-                    ? `<strong>⚠️ Key mismatch or appliance asleep (HTTP 404)</strong><div style='margin-top:4px;'>${escapeHtml(currentDevice.last_error)}</div><div style='display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;'><button class="btn btn-primary btn-sm" onclick="openRepairForCurrentDevice('cloud')">Fix: Keep Official App (Cloud Keys)</button><button class="btn btn-secondary btn-sm" onclick="openRepairForCurrentDevice('commission')">Fix: 100% Local Only</button></div>`
+                    ? `<strong>⚠️ Key mismatch or appliance asleep (HTTP 404)</strong><div style='margin-top:4px;'>${escapeHtml(currentDevice.last_error)}</div><div style='display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;'><button class="m3-btn-filled m3-btn-sm" onclick="openRepairForCurrentDevice('cloud')">Fix: Keep Official App (Cloud Keys)</button><button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForCurrentDevice('commission')">Fix: 100% Local Only</button></div>`
                     : `<strong>⚠️ Communication issue</strong><div style='margin-top:3px;'>${escapeHtml(currentDevice.last_error)}</div>`;
             } else if (st.SignalFailure) {
                 alertBanner.className = "feedback-box error";
@@ -1707,7 +2536,6 @@
                 </div>
             `).join("");
 
-            // Context-aware control buttons (hide irrelevant buttons like Light when unsupported)
             const isRunning = st.Status === 5 || st.Status === 6;
             const hasLight = st.Light !== undefined && st.Light !== 0;
             document.getElementById("btn-pause").style.display = isRunning ? "inline-flex" : "none";
@@ -1763,6 +2591,7 @@
         document.getElementById("btn-refresh-all").addEventListener("click", async () => {
             await fetch("/refresh", { method: "POST" });
             await loadStatusAndDevices();
+            showBanner("Refreshed appliances");
         });
 
         document.getElementById("btn-save-device").addEventListener("click", async () => {
@@ -1793,7 +2622,7 @@
             }
         });
 
-        // Diagnostics (moved under collapsed Advanced & Diagnostics)
+        // Diagnostics
         document.getElementById("btn-probe-consumables").addEventListener("click", async () => {
             if (!currentDevice) return;
             const out = document.getElementById("diag-output");
@@ -1837,6 +2666,10 @@
             return true;
         }
 
+        function cssVar(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
         async function loadHistoryChart(deviceId, hours) {
             const msg = document.getElementById("history-msg");
             msg.textContent = "Loading history…";
@@ -1853,6 +2686,8 @@
                 msg.textContent = `${rows.length} recorded state points`;
                 if (historyChart) historyChart.destroy();
 
+                const gridColor = cssVar("--chart-grid") || "rgba(23,28,36,0.08)";
+                const textColor = cssVar("--chart-text") || "#586374";
                 const ctx = document.getElementById("history-chart").getContext("2d");
                 historyChart = new Chart(ctx, {
                     type: "line",
@@ -1862,17 +2697,17 @@
                             {
                                 label: "Progress (%)",
                                 data: rows.map(r => r.progress_percent ?? 0),
-                                borderColor: "#4CAF50",
-                                backgroundColor: "rgba(76, 175, 80, 0.12)",
+                                borderColor: cssVar("--chart-progress") || "#15803d",
+                                backgroundColor: cssVar("--chart-progress-bg") || "rgba(21,128,61,0.14)",
                                 fill: true,
-                                tension: 0.2,
+                                tension: 0.25,
                                 pointRadius: 0,
                                 yAxisID: "yPct",
                             },
                             {
                                 label: "Current Temp (°C)",
                                 data: rows.map(r => r.current_temperature),
-                                borderColor: "#2196F3",
+                                borderColor: cssVar("--chart-temp") || "#0284c7",
                                 stepped: "before",
                                 pointRadius: 0,
                                 yAxisID: "yTemp",
@@ -1880,7 +2715,7 @@
                             {
                                 label: "Target Temp (°C)",
                                 data: rows.map(r => r.target_temperature),
-                                borderColor: "#cc002b",
+                                borderColor: cssVar("--chart-target") || "#d94e1f",
                                 borderDash: [5, 5],
                                 stepped: "before",
                                 pointRadius: 0,
@@ -1891,10 +2726,11 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: textColor } } },
                         scales: {
-                            x: { type: "time" },
-                            yPct: { position: "left", min: 0, max: 100, title: { display: true, text: "Progress %" } },
-                            yTemp: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "Temp °C" } },
+                            x: { type: "time", grid: { color: gridColor }, ticks: { color: textColor } },
+                            yPct: { position: "left", min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor }, title: { display: true, text: "Progress %", color: textColor } },
+                            yTemp: { position: "right", grid: { drawOnChartArea: false }, ticks: { color: textColor }, title: { display: true, text: "Temp °C", color: textColor } },
                         },
                     },
                 });
@@ -1907,25 +2743,19 @@
             if (currentDevice) loadHistoryChart(currentDevice.device_id, Number(document.getElementById("history-hours").value));
         });
 
-        let statsProgramChart = null;
-        let statsHourChart = null;
-
         function renderRunsTable(runs, showDeviceName = false, allowDelete = false) {
             if (!runs || runs.length === 0) {
-                return `<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13px;">No completed runs logged yet. Runs are recorded automatically whenever an appliance runs and finishes.</div>`;
+                return `<div style="padding:18px; text-align:center; color:var(--m3-on-surface-variant); font-size:13px;">No completed runs logged yet. Runs are recorded automatically whenever an appliance runs and finishes.</div>`;
             }
             return `
-                <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                <table class="m3-table">
                     <thead>
-                        <tr style="background:var(--bg-primary); text-align:left; border-bottom:1px solid var(--border-light);">
-                            <th style="padding:8px 10px;">Started</th>
-                            ${showDeviceName ? '<th style="padding:8px 10px;">Appliance</th>' : ""}
-                            <th style="padding:8px 10px;">Program</th>
-                            <th style="padding:8px 10px;">Duration</th>
-                            <th style="padding:8px 10px;">Temp / Spin</th>
-                            <th style="padding:8px 10px;">Outcome</th>
-                            <th style="padding:8px 10px;">Est./DOP2</th>
-                            ${allowDelete ? '<th style="padding:8px 6px;"></th>' : ""}
+                        <tr>
+                            <th>Run</th>
+                            ${showDeviceName ? "<th>Appliance</th>" : ""}
+                            <th>Specs</th>
+                            <th>Est./DOP2</th>
+                            ${allowDelete ? '<th style="width:36px;"></th>' : ""}
                         </tr>
                     </thead>
                     <tbody>
@@ -1939,16 +2769,17 @@
                                 r.energy_kwh != null ? r.energy_kwh + " kWh" : null,
                                 r.water_litres != null ? r.water_litres + " L" : null,
                             ].filter(Boolean).join(" / ") || "—";
+                            const meta = [dt, formatDuration(r.duration_minutes), r.outcome].filter(Boolean).join(" · ");
                             return `
-                                <tr style="border-bottom:1px solid var(--border-light);">
-                                    <td style="padding:7px 10px;">${escapeHtml(dt)}</td>
-                                    ${showDeviceName ? `<td style="padding:7px 10px;">${escapeHtml(r.device_name || r.endpoint)}</td>` : ""}
-                                    <td style="padding:7px 10px; font-weight:600;">${escapeHtml(r.program)}</td>
-                                    <td style="padding:7px 10px;">${escapeHtml(formatDuration(r.duration_minutes))}</td>
-                                    <td style="padding:7px 10px;">${escapeHtml(specs)}</td>
-                                    <td style="padding:7px 10px;">${escapeHtml(r.outcome)}</td>
-                                    <td style="padding:7px 10px;">${escapeHtml(cons)}</td>
-                                    ${allowDelete ? `<td style="padding:7px 6px;"><button class="btn btn-secondary btn-sm" style="min-height:24px;padding:2px 7px;" onclick="deleteRun(${r.device_id}, ${r.run_id})">✕</button></td>` : ""}
+                                <tr>
+                                    <td>
+                                        <div style="font-weight:600;">${escapeHtml(r.program)}</div>
+                                        <div style="font-size:11px; color:var(--m3-on-surface-variant); margin-top:1px;">${escapeHtml(meta)}</div>
+                                    </td>
+                                    ${showDeviceName ? `<td>${escapeHtml(r.device_name || r.endpoint)}</td>` : ""}
+                                    <td>${escapeHtml(specs)}</td>
+                                    <td>${escapeHtml(cons)}</td>
+                                    ${allowDelete ? `<td style="text-align:right;"><button class="m3-btn-outlined m3-btn-sm" style="padding:2px 8px;" onclick="deleteRun(${r.device_id}, ${r.run_id})">✕</button></td>` : ""}
                                 </tr>`;
                         }).join("")}
                     </tbody>
@@ -1983,6 +2814,10 @@
                 if (statsProgramChart) statsProgramChart.destroy();
                 if (statsHourChart) statsHourChart.destroy();
 
+                const textColor = cssVar("--chart-text") || "#586374";
+                const gridColor = cssVar("--chart-grid") || "rgba(23,28,36,0.08)";
+                const primaryColor = cssVar("--m3-primary") || "#1a658f";
+
                 const progs = st.by_program || [];
                 statsProgramChart = new Chart(document.getElementById("stats-program-chart").getContext("2d"), {
                     type: "doughnut",
@@ -1991,24 +2826,31 @@
                         datasets: [{
                             data: progs.length ? progs.map(p => p.count) : [1],
                             backgroundColor: progs.length
-                                ? ["#cc002b", "#ff7b2e", "#2196f3", "#43a047", "#8e24aa", "#607d8b"]
-                                : ["#d0d5dd"],
+                                ? ["#1a658f", "#d94e1f", "#15803d", "#0284c7", "#d97706", "#748194"]
+                                : ["#d4deec"],
                         }],
                     },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: "bottom", labels: { color: textColor, boxWidth: 12 } } },
+                    },
                 });
 
                 statsHourChart = new Chart(document.getElementById("stats-hour-chart").getContext("2d"), {
                     type: "bar",
                     data: {
                         labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
-                        datasets: [{ label: "Runs", data: st.by_hour || Array(24).fill(0), backgroundColor: "#cc002b" }],
+                        datasets: [{ label: "Runs", data: st.by_hour || Array(24).fill(0), backgroundColor: primaryColor, borderRadius: 4 }],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
-                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0, color: textColor } },
+                        },
                     },
                 });
             } catch (_) {}
@@ -2071,32 +2913,32 @@
 
         function renderEstimatesTable(deviceId, estEntries) {
             if (!estEntries.length) {
-                return `<div style="padding:8px 0; color:var(--text-muted);">No custom program estimates saved yet.</div>`;
+                return `<div style="padding:8px 0; color:var(--m3-muted);">No custom program estimates saved yet.</div>`;
             }
             return `
-                <div style="border:1px solid var(--border-light); border-radius:10px; overflow:hidden; background:var(--bg-card);">
-                    <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                <div class="m3-table-wrap">
+                    <table class="m3-table">
                         <thead>
-                            <tr style="background:var(--bg-primary); text-align:left; border-bottom:1px solid var(--border-light);">
-                                <th style="padding:7px 10px;">Program</th>
-                                <th style="padding:7px 8px;">Energy (kWh)</th>
-                                <th style="padding:7px 8px;">Water (L)</th>
-                                <th style="padding:7px 10px; text-align:right;">Actions</th>
+                            <tr>
+                                <th>Program</th>
+                                <th>Energy (kWh)</th>
+                                <th>Water (L)</th>
+                                <th style="text-align:right;">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${estEntries.map(([prog, vals], idx) => `
-                                <tr style="border-bottom:1px solid var(--border-light);" data-est-program="${escapeHtml(prog)}">
-                                    <td style="padding:6px 10px; font-weight:600;">${escapeHtml(prog)}</td>
-                                    <td style="padding:6px 8px;">
-                                        <input id="est-row-kwh-${idx}" type="number" step="0.01" min="0" value="${vals.energy_kwh != null ? escapeHtml(vals.energy_kwh) : ""}" style="width:82px; min-height:30px; padding:3px 7px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary);">
+                                <tr data-est-program="${escapeHtml(prog)}">
+                                    <td style="font-weight:600;">${escapeHtml(prog)}</td>
+                                    <td>
+                                        <input id="est-row-kwh-${idx}" class="m3-input" type="number" step="0.01" min="0" value="${vals.energy_kwh != null ? escapeHtml(vals.energy_kwh) : ""}" style="width:82px; min-height:30px; padding:4px 8px;">
                                     </td>
-                                    <td style="padding:6px 8px;">
-                                        <input id="est-row-litres-${idx}" type="number" step="1" min="0" value="${vals.water_litres != null ? escapeHtml(vals.water_litres) : ""}" style="width:82px; min-height:30px; padding:3px 7px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary);">
+                                    <td>
+                                        <input id="est-row-litres-${idx}" class="m3-input" type="number" step="1" min="0" value="${vals.water_litres != null ? escapeHtml(vals.water_litres) : ""}" style="width:82px; min-height:30px; padding:4px 8px;">
                                     </td>
-                                    <td style="padding:6px 10px; text-align:right; white-space:nowrap;">
-                                        <button class="btn btn-secondary btn-sm" style="min-height:28px; padding:3px 9px;" onclick="saveEstimateRow(${deviceId}, ${idx}, this)">Save</button>
-                                        <button class="btn btn-secondary btn-sm" style="min-height:28px; padding:3px 8px; margin-left:4px; color:var(--text-error);" onclick="deleteEstimateRow(${deviceId}, this)">✕</button>
+                                    <td style="text-align:right; white-space:nowrap;">
+                                        <button class="m3-btn-tonal m3-btn-sm" onclick="saveEstimateRow(${deviceId}, ${idx}, this)">Save</button>
+                                        <button class="m3-btn-danger m3-btn-sm" style="margin-left:4px; padding:4px 9px;" onclick="deleteEstimateRow(${deviceId}, this)">✕</button>
                                     </td>
                                 </tr>
                             `).join("")}
@@ -2216,11 +3058,22 @@
             loadGlobalStatistics(Number(document.getElementById("global-stats-days").value));
         });
 
-        // Close modals on backdrop click
+        // Close sheets on backdrop click or Escape
         document.querySelectorAll(".modal").forEach(m => {
             m.addEventListener("click", (e) => {
-                if (e.target === m) m.classList.remove("open");
+                if (e.target === m) {
+                    if (m.id === "device-modal") closeDeviceModal();
+                    else m.classList.remove("open");
+                }
             });
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                if (document.getElementById("device-modal").classList.contains("open")) closeDeviceModal();
+                document.getElementById("add-modal").classList.remove("open");
+                document.getElementById("success-modal").classList.remove("open");
+                document.getElementById("global-stats-modal").classList.remove("open");
+            }
         });
 
         initTheme();
