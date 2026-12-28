@@ -155,32 +155,32 @@ def test_remote_enable_unpacking_idle_gating_and_remaining_estimator():
     )
     assert disabled_remote["FullRemoteControl"] is False
 
-    # Frozen RemainingTime countdown estimator
+    # Frozen RemainingTime countdown estimator (activates when ElapsedMinutes=0 & RemainingMinutes>0 stay frozen >=180s)
     est = RemainingTimeEstimator()
-    s1 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 10, "ProgressPercent": 16.7}
+    s1 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
     est.process(1, s1, timestamp=1000.0)
     assert s1["RemainingEstimated"] is False
 
-    # Poll 2 & 3 stay frozen at 50 even after 120s
-    s2 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 11, "ProgressPercent": 18.0}
-    est.process(1, s2, timestamp=1060.0)
+    # Poll 2 after 90s: still below FROZEN_HOLD_SECONDS (180s)
+    s2 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
+    est.process(1, s2, timestamp=1090.0)
     assert s2["RemainingEstimated"] is False
 
-    s3 = {"Status": 5, "RemainingMinutes": 50, "ElapsedMinutes": 12, "ProgressPercent": 19.4}
-    est.process(1, s3, timestamp=1120.0)
-    assert s3["RemainingMinutes"] == 48
+    # Poll 3 after 185s (>=180s and >=2 frozen polls): local countdown activates (3m elapsed)
+    s3 = {"Status": 5, "RemainingMinutes": 60, "ElapsedMinutes": 0, "ProgressPercent": 0.0}
+    est.process(1, s3, timestamp=1185.0)
+    assert s3["RemainingMinutes"] == 57
+    assert s3["ElapsedMinutes"] == 3
     assert s3["RemainingEstimated"] is True
-    assert s3["RemainingTime"] == [0, 48]
 
-    # Real drop to 47 resets estimation flag
-    s4 = {"Status": 5, "RemainingMinutes": 47, "ElapsedMinutes": 13, "ProgressPercent": 21.7}
-    est.process(1, s4, timestamp=1180.0)
-    assert s4["RemainingMinutes"] == 47
+    # Real appliance update resumes and clears RemainingEstimated
+    s4 = {"Status": 5, "RemainingMinutes": 55, "ElapsedMinutes": 5, "ProgressPercent": 8.3}
+    est.process(1, s4, timestamp=1245.0)
+    assert s4["RemainingMinutes"] == 55
     assert s4["RemainingEstimated"] is False
 
-    # Exceeding hold cap (>180s frozen) stops estimating
-    s5 = {"Status": 5, "RemainingMinutes": 47, "ElapsedMinutes": 17, "ProgressPercent": 25.0}
-    est.process(1, s5, timestamp=1400.0)
-    assert s5["RemainingMinutes"] == 47
+    # Idle status resets estimator state
+    s5 = {"Status": 1, "RemainingMinutes": -1, "ElapsedMinutes": -1, "ProgressPercent": 0.0}
+    est.process(1, s5, timestamp=1300.0)
     assert s5["RemainingEstimated"] is False
 

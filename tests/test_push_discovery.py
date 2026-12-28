@@ -220,9 +220,16 @@ def test_discovery_parsing_filtering_subnets_and_ip_recovery(tmp_path):
         mdns_hits = [DiscoveredAppliance(ip="10.0.20.13", group_id=GROUP_ID, tech_type="WSF363")]
         with (
             patch("miele_local.api.discover_mdns_appliances", AsyncMock(return_value=mdns_hits)),
-            patch.object(api, "_probe_and_verify_ip", AsyncMock(return_value=True)),
+            patch(
+                "miele_local.crypto.MieleCryptoProvider.send_http_request",
+                AsyncMock(return_value=(b'{"000151876559": {"href": "000151876559/"}}', 200, {})),
+            ),
         ):
-            recovered = await api._try_auto_ip_recovery(app)
+            try:
+                recovered = await api._try_auto_ip_recovery(app)
+            finally:
+                if api._session is not None and not api._session.closed:
+                    await api._session.close()
         assert recovered == "10.0.20.13"
         assert api.state_manager.get_appliance(did)["host"] == "10.0.20.13"
         assert api.change_tracker["ip_recoveries"] == 1
