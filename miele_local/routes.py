@@ -227,7 +227,7 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
         devices = miele_api.get_all_device_views()
         push_status = miele_api.get_push_status()
         tracker = miele_api.change_tracker
-        lines: List[str] = [
+        lines: list[str] = [
             "# HELP miele_local_info Server metadata info",
             "# TYPE miele_local_info gauge",
             f'miele_local_info{{version="{_prom_escape(__version__)}"}} 1',
