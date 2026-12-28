@@ -279,6 +279,12 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             lines.append(f"miele_appliance_failure{{{labels}}} {1 if st.get('SignalFailure') else 0}")
             lines.append(f"miele_appliance_deep_sleep{{{labels}}} {1 if st.get('DeepSleep') else 0}")
             lines.append(
+                f"miele_appliance_remote_start_capable{{{labels}}} {1 if st.get('RemoteStartCapable') else 0}"
+            )
+            lines.append(
+                f"miele_appliance_remote_start_ready{{{labels}}} {1 if st.get('RemoteStartReady') else 0}"
+            )
+            lines.append(
                 f"miele_appliance_progress_percent{{{labels}}} {float(st.get('ProgressPercent') or 0.0)}"
             )
             lines.append(

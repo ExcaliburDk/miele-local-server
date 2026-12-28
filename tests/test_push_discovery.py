@@ -207,7 +207,7 @@ def test_discovery_parsing_filtering_subnets_and_ip_recovery(tmp_path):
         bad_session = SimpleNamespace(get=lambda url, timeout=None: FakeResp("text/html"))
         assert await probe_miele_http("10.0.20.99", session=bad_session) is False
 
-        api = MieleLocalAPI(str(tmp_path / "rec.db"), enable_mdns=False)
+        api = MieleLocalAPI(str(tmp_path / "rec.db"), enable_mdns=True)
         did = api.state_manager.upsert_appliance(
             endpoint_name="washer",
             display_name="Washer",

@@ -133,7 +133,7 @@ def test_remote_enable_unpacking_idle_gating_and_remaining_estimator():
     assert idle_summary["MobileStartEnabled"] is True
     assert idle_summary["RemoteStartCapable"] is True
 
-    # RemoteStatus=7 only (no MobileStart bit 8) + RemoteStatusBitmask=0 -> MobileStartEnabled False
+    # RemoteEnable=[7, 0, 0]: remote control enabled (not Full=15), SmartGrid/MobileStart disabled
     partial_remote = build_annotated_summary(
         {
             "Status": 4,
@@ -144,9 +144,16 @@ def test_remote_enable_unpacking_idle_gating_and_remaining_estimator():
         {"DeviceType": 1},
     )
     assert partial_remote["IsIdle"] is False
-    assert partial_remote["FullRemoteControl"] is False
+    assert partial_remote["FullRemoteControl"] is True
     assert partial_remote["SmartGridEnabled"] is False
     assert partial_remote["MobileStartEnabled"] is False
+    assert partial_remote["RemoteStartCapable"] is False
+
+    disabled_remote = build_annotated_summary(
+        {"Status": 4, "RemainingTime": [0, 0], "ElapsedTime": [0, 0], "RemoteEnable": [0, 0, 0]},
+        {"DeviceType": 1},
+    )
+    assert disabled_remote["FullRemoteControl"] is False
 
     # Frozen RemainingTime countdown estimator
     est = RemainingTimeEstimator()

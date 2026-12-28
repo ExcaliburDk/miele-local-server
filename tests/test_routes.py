@@ -331,7 +331,8 @@ def test_metrics_discover_and_status_fields(client_and_api):
     assert r_metrics.status_code == 200
     assert "text/plain" in r_metrics.headers["content-type"]
     body = r_metrics.text
-    assert "miele_server_info" in body
+    assert "miele_local_info" in body
+    assert "miele_local_push_events_total" in body
     assert 'miele_appliance_status_code{device_id="' + str(did) + '"' in body
     assert "miele_appliance_temperature_celsius" in body
     assert "miele_appliance_remote_start_capable" in body
@@ -348,7 +349,7 @@ def test_metrics_discover_and_status_fields(client_and_api):
             device_type=1,
             pairing=False,
             discovery_method="mdns",
-        )
+        ).to_dict()
     ]
     with patch.object(api, "discover_appliances", AsyncMock(return_value=fake_found)):
         r_disc = client.get("/discover?timeout=1.5&scan_subnets=true")

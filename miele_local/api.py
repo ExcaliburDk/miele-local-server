@@ -327,7 +327,8 @@ class MieleLocalAPI:
     async def _try_auto_ip_recovery(self, app: Dict[str, Any]) -> Optional[str]:
         did = app["device_id"]
         now = time.monotonic()
-        if now - self._recovery_cooldown.get(did, 0.0) < 300.0:
+        last_try = self._recovery_cooldown.get(did)
+        if last_try is not None and now - last_try < 300.0:
             return None
         self._recovery_cooldown[did] = now
 
