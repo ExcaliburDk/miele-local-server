@@ -551,16 +551,33 @@ async def provision_keys_on_device(
     if forbidden:
         error_title = f"Appliance at {host} rejected commissioning (HTTP 403 Forbidden)"
         steps_to_fix = [
-            "Temporarily allow the appliance internet access if it is on a blocked IoT VLAN.",
             (
-                "Add the appliance in the official Miele mobile app, then open its settings "
-                "and choose 'Remove device'."
+                "Why this happens: Miele appliances refuse new local keys while still linked "
+                "to the official Miele app or in a factory-locked state."
             ),
-            "Ensure the appliance is powered on and awake, then retry commissioning here.",
+            (
+                "Ensure the appliance is powered on, awake, and temporarily allowed internet "
+                "access so the Miele app can unlink it."
+            ),
+            (
+                "Open the official Miele app -> select the appliance -> Settings -> 'Remove device' "
+                "(if the appliance was never added to the app yet, add it once first, then choose "
+                "'Remove device')."
+            ),
+            (
+                "If commissioning still returns HTTP 403 afterwards, reset Miele@home directly on "
+                "the appliance display (Settings -> Miele@home -> Factory reset / Reset) and reconnect "
+                "it to Wi-Fi (WPS or 'Wi-Fi Setup'), then retry here."
+            ),
+            (
+                "Tip: Already connected via 'Browser Login' / 'LAN & Keys'? You can stay local-only "
+                "simply by blocking internet access for this appliance IP in your router — no re-pairing needed."
+            ),
         ]
         hint = (
-            "Device returned HTTP 403 Forbidden. Link the appliance temporarily in the official "
-            "Miele app and choose 'Remove device' to clear the factory commissioning lock, then retry."
+            "Device returned HTTP 403 Forbidden because it is still linked to the Miele app "
+            "(or factory-locked). Choose 'Remove device' in the official Miele app, and if needed "
+            "reset Miele@home on the appliance panel before retrying."
         )
     elif unreachable:
         error_title = f"Could not reach appliance at {host}"

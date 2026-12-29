@@ -235,3 +235,47 @@ def test_discovery_parsing_filtering_subnets_and_ip_recovery(tmp_path):
         assert api.change_tracker["ip_recoveries"] == 1
 
     asyncio.run(_run_probe_and_recovery())
+
+
+def test_discover_appliances_autofills_known_keys_and_route(tmp_path):
+    async def _run():
+        api = MieleLocalAPI(str(tmp_path / "disc_keys.db"), enable_mdns=True)
+        api.remember_household_keys(GROUP_ID, GROUP_KEY)
+
+        # Simulate subnet HTTP discovery where mDNS returned nothing, and HTTP probe found 10.0.20.13
+        http_hit = DiscoveredAppliance(ip="10.0.20.13", discovery_method="http_probe")
+
+        async def fake_send(method, host, resource_path, **kwargs):
+            if resource_path == "Devices":
+                return b'{"000151876559": {"href": "000151876559/"}}', 200, {}
+            if resource_path == "Devices/000151876559/Ident":
+                return (
+                    b'{"DeviceType": 1, "DeviceIdentLabel": {"TechType": "WSF363"}}',
+                    200,
+                    {},
+                )
+            raise AssertionError(f"Unexpected path {resource_path}")
+
+        with (
+            patch("miele_local.api.discover_mdns_appliances", AsyncMock(return_value=[])),
+            patch("miele_local.api.detect_lan_ip_toward", return_value="10.0.20.5"),
+            patch("miele_local.api.scan_subnet_for_miele", AsyncMock(return_value=[http_hit])),
+            patch("miele_local.crypto.MieleCryptoProvider.send_http_request", side_effect=fake_send),
+        ):
+            try:
+                found = await api.discover_appliances(timeout=0.5, scan_subnets=True)
+            finally:
+                if api._session is not None and not api._session.closed:
+                    await api._session.close()
+
+        assert len(found) == 1
+        item = found[0]
+        assert item["ip"] == "10.0.20.13"
+        assert item["route"] == "000151876559"
+        assert item["group_id"] == GROUP_ID
+        assert item["group_key"] == GROUP_KEY
+        assert item["tech_type"] == "WSF363"
+        assert item["paired_with_known_keys"] is True
+        assert item["matches_configured_household"] is True
+
+    asyncio.run(_run())

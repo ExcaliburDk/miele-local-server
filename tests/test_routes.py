@@ -141,6 +141,38 @@ def test_setup_commission_returns_readable_error_on_failure(client_and_api):
     assert len(data["steps_to_fix"]) == 2
 
 
+def test_provision_keys_on_device_403_guidance():
+    import asyncio
+    from unittest.mock import MagicMock
+    from miele_local.crypto import provision_keys_on_device
+
+    class FakeResp:
+        status = 403
+
+        async def text(self):
+            return ""
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    fake_session = MagicMock()
+    fake_session.put = MagicMock(return_value=FakeResp())
+    fake_session.__aenter__ = AsyncMock(return_value=fake_session)
+    fake_session.__aexit__ = AsyncMock(return_value=False)
+
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        res = asyncio.run(provision_keys_on_device("10.0.20.13"))
+
+    assert res["success"] is False
+    assert "403 Forbidden" in res["error_title"]
+    joined = " ".join(res["steps_to_fix"])
+    assert "Remove device" in joined
+    assert "Miele@home" in joined
+
+
 def test_statistics_and_program_estimates_routes(client_and_api):
     client, _, did = client_and_api
     r_est = client.put(

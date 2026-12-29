@@ -1276,8 +1276,15 @@
                 <!-- Tab 3: 100% Local Only (Commissioning) -->
                 <div class="add-tab-pane" id="addtab-commission" style="display:none;">
                     <div class="sheet-section">
-                        <div class="hint-box">
-                            <strong>Local-only mode:</strong> Generates brand-new keys directly on the appliance. The official Miele phone app will stop working for this appliance (and re-linking it in the official app later will overwrite these keys).
+                        <div class="hint-box" style="line-height:1.5;">
+                            <strong>How to switch to 100% Local-only keys:</strong>
+                            <ol style="margin:6px 0 6px 18px; padding:0;">
+                                <li>If the appliance is currently linked to the <strong>official Miele app</strong>, it will reject new local keys (<code>HTTP 403</code>) until unlinked. Open the Miele app → appliance <strong>Settings → Remove device</strong> while the machine is awake and online.</li>
+                                <li>If it still refuses pairing after removing it from the app, reset <strong>Miele@home</strong> on the appliance's display (<strong>Settings → Miele@home → Factory reset</strong>) and reconnect it to Wi-Fi (WPS or <strong>📶 Wi-Fi Setup</strong>).</li>
+                            </ol>
+                            <div style="font-size:12px;">
+                                The official Miele phone app will stop working for this appliance. <em>Tip: If you already connected via <strong>☁ Browser Login</strong>, you don't need this step — just block the appliance's internet access on your router to make it local-only.</em>
+                            </div>
                         </div>
                         <div class="form-grid">
                             <div class="form-group">
@@ -2173,6 +2180,15 @@
                     document.getElementById("comm-name").value = prefill.name;
                     document.getElementById("pair-name").value = prefill.name;
                 }
+                if (prefill.route) {
+                    document.getElementById("pair-route").value = prefill.route;
+                }
+                if (prefill.group_id) {
+                    document.getElementById("pair-groupid").value = prefill.group_id;
+                }
+                if (prefill.group_key) {
+                    document.getElementById("pair-groupkey").value = prefill.group_key;
+                }
                 if (noteEl && prefill.host) {
                     noteEl.textContent = `Target appliance prefilled: ${prefill.name || prefill.endpoint || "Miele"} (${prefill.host})`;
                     noteEl.style.display = "block";
@@ -2196,10 +2212,23 @@
         function applyDiscoveredAppliance(idx) {
             const item = lastDiscoveredAppliances[idx];
             if (!item) return;
-            const slugBase = (item.tech_type || "miele").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "miele";
-            const name = item.tech_type ? `Miele ${item.tech_type}` : `Miele ${item.ip}`;
-            openAddModal(null, { host: item.ip, endpoint: slugBase, name });
-            document.getElementById("discover-status").textContent = `Prefilled IP ${item.ip} (${item.discovery_method || "lan"})`;
+            const slugBase = (item.endpoint || item.tech_type || "miele")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "") || "miele";
+            const name = item.name || (item.tech_type ? `Miele ${item.tech_type}` : `Miele ${item.ip}`);
+            openAddModal(null, {
+                host: item.ip,
+                endpoint: slugBase,
+                name,
+                route: item.route || "auto",
+                group_id: item.group_id || null,
+                group_key: item.group_key || null,
+            });
+            const hasKeys = Boolean(item.group_id && item.group_key);
+            document.getElementById("discover-status").textContent = hasKeys
+                ? `Prefilled IP ${item.ip}, Route & paired keys — click Save & Connect!`
+                : `Prefilled IP ${item.ip} (${item.discovery_method || "lan"})`;
         }
 
         document.getElementById("btn-scan-lan").addEventListener("click", async () => {
@@ -2226,7 +2255,12 @@
                 }
                 statusEl.textContent = `Found ${lastDiscoveredAppliances.length} appliance(s) — click to prefill:`;
                 resEl.innerHTML = lastDiscoveredAppliances.map((item, idx) => {
-                    const label = [item.tech_type || "Miele", item.ip, item.discovery_method === "http_probe" ? "HTTP" : "mDNS"].join(" · ");
+                    const tag = item.already_configured
+                        ? "✓ Paired"
+                        : (item.paired_with_known_keys || item.group_key
+                            ? "✓ Keys ready"
+                            : (item.discovery_method === "http_probe" ? "HTTP" : "mDNS"));
+                    const label = [item.tech_type || "Miele", item.ip, tag].join(" · ");
                     return `<button type="button" class="m3-chip" onclick="applyDiscoveredAppliance(${idx})">${escapeHtml(label)}</button>`;
                 }).join("");
             } catch (err) {
