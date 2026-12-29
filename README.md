@@ -31,7 +31,7 @@ See [ISSUES_ADDRESSED.md](ISSUES_ADDRESSED.md) for a detailed breakdown of issue
 - **Live SSE Status & Custom Server Name**: Click the header title to rename your instance and monitor live Server-Sent Events push connectivity in real time.
 
 ### Flexible Pairing & App Co-Existence
-- **Keep Official Miele App Working (`Keep Official App`)**: Performs a one-time Miele OAuth2 login exchange (`/setup/cloud/start`, `/setup/cloud/exchange`) to retrieve your household's existing `GroupID` and `GroupKey`, allowing **both** the official Miele phone app and Miele Local to control appliances simultaneously without key conflicts.
+- **Keep Official Miele App Working (`Keep Official App` + Embedded Browser Login)**: Launches an integrated headless Chromium login viewport right inside the Web UI (`/setup/cloud/browser/start`) that automatically captures the `miele://oauth2-code/` redirect (no F12 DevTools needed, with a manual URL fallback still available) and retrieves your household's existing `GroupID` and `GroupKey` so **both** the official Miele phone app and Miele Local work simultaneously without key conflicts.
 - **100% Local Only Commissioning**: Generate fresh cryptographic keys directly on LAN appliances (`/setup/commission`, `/setup/generate-keys`) without creating a Miele Cloud account.
 - **Multiple Onboarding Options**: Connect using existing `keys.json` credentials (`/setup/pair`), provision Wi-Fi via SoftAP (`/setup/provision-wifi`), or migrate existing setups by importing `MieleRESTServer.config` YAML (`/setup/import-yaml`).
 

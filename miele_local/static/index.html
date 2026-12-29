@@ -1209,25 +1209,6 @@
                                     <option value="au">Australia (au)</option>
                                 </select>
                             </div>
-                            <div class="form-group" style="display:flex; align-items:flex-end;">
-                                <button class="m3-btn-tonal" id="btn-cloud-login" style="width:100%;">1. Open Miele Login</button>
-                            </div>
-                        </div>
-
-                        <div id="cloud-login-link-box" style="display:none; font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface); border:1px solid var(--m3-outline-variant); border-radius:16px; padding:12px;">
-                            <div><strong>Step 2:</strong> Sign in on the Miele page (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--m3-primary); font-weight:700;">re-open login link</a>).</div>
-                            <div style="margin-top:4px;"><strong>Important:</strong> When login succeeds (or if you are already signed in), the Miele page stays spinning on <em>"PLEASE WAIT..."</em> because desktop browsers cancel the <code>miele://oauth2-code/</code> app redirect without changing the address bar.<br>Open <strong>F12 → Console</strong> (or <strong>F12 → Network</strong> with <em>Preserve log</em> checked, then reload the spinning tab), copy the <code>miele://oauth2-code/?code=...</code> URL (or the whole error line), and paste it below:</div>
-                            <details open style="margin-top:8px;">
-                                <summary style="cursor:pointer; font-weight:600; color:var(--m3-on-surface-variant);">Example: Where to copy the code in F12 → Console</summary>
-                                <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:10px; border:1px solid var(--m3-outline-variant);">
-                            </details>
-                        </div>
-
-                        <div class="form-grid">
-                            <div class="form-group full">
-                                <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
-                                <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
-                            </div>
                             <div class="form-group">
                                 <label>Appliance IP Address</label>
                                 <input id="cloud-host" type="text" placeholder="10.0.20.13">
@@ -1236,15 +1217,59 @@
                                 <label>Endpoint ID (slug, e.g. vaskemaskine)</label>
                                 <input id="cloud-endpoint" type="text" placeholder="vaskemaskine">
                             </div>
-                            <div class="form-group full">
+                            <div class="form-group">
                                 <label>Display Name (optional)</label>
                                 <input id="cloud-name" type="text" placeholder="Miele Vaskemaskine">
                             </div>
                         </div>
-                        <div style="display:flex; justify-content:flex-end;">
-                            <button class="m3-btn-filled" id="btn-cloud-exchange">2. Fetch Keys &amp; Connect</button>
+
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <button class="m3-btn-filled" id="btn-embedded-login" type="button">🌐 Open Browser Login</button>
+                            <button class="m3-btn-tonal" id="btn-embedded-stop" type="button" style="display:none;">✕ Close</button>
+                            <span style="font-size:12px; color:var(--m3-on-surface-variant);">Automatically captures the Miele login code inside this window (no F12 needed).</span>
                         </div>
+
+                        <div id="embedded-browser-box" style="display:none; border:1px solid var(--m3-outline-variant); border-radius:16px; overflow:hidden; background:var(--m3-surface);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; background:var(--m3-surface-container-low); border-bottom:1px solid var(--m3-outline-variant); font-size:12px;">
+                                <span id="cdp-url-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--m3-on-surface-variant);">Starting browser…</span>
+                                <button type="button" class="m3-btn-tonal m3-btn-sm" id="btn-embedded-reload">↻ Reload</button>
+                            </div>
+                            <div style="display:flex; justify-content:center; background:#f4f6f8; padding:6px;">
+                                <img id="cdp-screen" tabindex="0" draggable="false" alt="Miele Cloud Login" style="width:100%; max-width:500px; aspect-ratio:500/680; display:block; cursor:pointer; outline:none; border-radius:10px; border:1px solid var(--m3-outline-variant); background:#fff; user-select:none; -webkit-user-drag:none; touch-action:none;">
+                            </div>
+                            <div style="display:flex; gap:8px; padding:8px 12px; border-top:1px solid var(--m3-outline-variant); align-items:center; flex-wrap:wrap;">
+                                <input id="cdp-paste-input" class="m3-input" type="password" placeholder="Optional: Paste password or 2FA text" style="flex:1; min-width:190px; min-height:34px; font-size:12px;">
+                                <button type="button" class="m3-btn-tonal m3-btn-sm" id="btn-cdp-send-text">Send Text</button>
+                            </div>
+                        </div>
+
                         <div id="cloud-feedback" class="feedback-box"></div>
+
+                        <details id="cloud-manual-fallback" style="border:1px solid var(--m3-outline-variant); border-radius:14px; padding:10px 12px; background:var(--m3-surface);">
+                            <summary style="cursor:pointer; font-size:12.5px; font-weight:600; color:var(--m3-on-surface-variant);">
+                                Manual fallback: open in external browser tab &amp; copy F12 URL
+                            </summary>
+                            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+                                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                    <button class="m3-btn-tonal m3-btn-sm" id="btn-cloud-login" type="button">1. Open Miele Login in New Tab</button>
+                                </div>
+                                <div id="cloud-login-link-box" style="display:none; font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface-container-low); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:10px;">
+                                    <div><strong>Step 2:</strong> Sign in on the Miele page (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--m3-primary); font-weight:700;">re-open login link</a>).</div>
+                                    <div style="margin-top:4px;">When login finishes, open <strong>F12 → Console</strong> (or <strong>Network</strong> with <em>Preserve log</em>), copy the <code>miele://oauth2-code/?code=...</code> URL, and paste it below:</div>
+                                    <details style="margin-top:6px;">
+                                        <summary style="cursor:pointer; font-weight:600; color:var(--m3-on-surface-variant);">Example: Where to copy the code in F12 → Console</summary>
+                                        <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:10px; border:1px solid var(--m3-outline-variant);">
+                                    </details>
+                                </div>
+                                <div class="form-group full">
+                                    <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
+                                    <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
+                                </div>
+                                <div style="display:flex; justify-content:flex-end;">
+                                    <button class="m3-btn-filled m3-btn-sm" id="btn-cloud-exchange" type="button">2. Fetch Keys &amp; Connect</button>
+                                </div>
+                            </div>
+                        </details>
                     </div>
                 </div>
 
@@ -2099,6 +2124,7 @@
         }
 
         function switchAddTab(tabName) {
+            if (tabName !== "cloud") stopEmbeddedBrowser();
             document.querySelectorAll("#add-tabs .tab-btn").forEach(b => {
                 b.classList.toggle("active", b.dataset.addtab === tabName);
             });
@@ -2130,6 +2156,7 @@
             document.getElementById("add-modal").classList.add("open");
         }
         function closeAddModal() {
+            stopEmbeddedBrowser();
             document.getElementById("add-modal").classList.remove("open");
         }
 
@@ -2226,6 +2253,231 @@
             btn.addEventListener("click", () => switchAddTab(btn.dataset.addtab));
         });
 
+        let cdpWs = null;
+        let cdpSessionId = null;
+        let cdpDims = { w: 500, h: 680 };
+
+        function stopEmbeddedBrowser() {
+            if (cdpWs) {
+                try { cdpWs.close(); } catch (_) {}
+                cdpWs = null;
+            }
+            if (cdpSessionId) {
+                const sid = cdpSessionId;
+                cdpSessionId = null;
+                fetch(`/setup/cloud/browser/${encodeURIComponent(sid)}/stop`, { method: "POST" }).catch(() => {});
+            }
+            const box = document.getElementById("embedded-browser-box");
+            if (box) box.style.display = "none";
+            const stopBtn = document.getElementById("btn-embedded-stop");
+            if (stopBtn) stopBtn.style.display = "none";
+            const loginBtn = document.getElementById("btn-embedded-login");
+            if (loginBtn) loginBtn.disabled = false;
+        }
+
+        function sendCdpTargetConfig() {
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            const host = document.getElementById("cloud-host").value.trim() || null;
+            const endpoint_name = document.getElementById("cloud-endpoint").value.trim() || "washer";
+            const display_name = document.getElementById("cloud-name").value.trim() || null;
+            cdpWs.send(JSON.stringify({
+                type: "config",
+                host,
+                endpoint_name,
+                display_name,
+                save_on_success: Boolean(host),
+            }));
+        }
+
+        ["cloud-host", "cloud-endpoint", "cloud-name"].forEach(id => {
+            document.getElementById(id).addEventListener("input", sendCdpTargetConfig);
+        });
+
+        function mapCdpCoords(e) {
+            const img = document.getElementById("cdp-screen");
+            const rect = img.getBoundingClientRect();
+            return {
+                x: ((e.clientX - rect.left) / Math.max(rect.width, 1)) * cdpDims.w,
+                y: ((e.clientY - rect.top) / Math.max(rect.height, 1)) * cdpDims.h,
+            };
+        }
+
+        document.getElementById("btn-embedded-login").addEventListener("click", async () => {
+            stopEmbeddedBrowser();
+            const country = document.getElementById("cloud-country").value || "dk";
+            const host = document.getElementById("cloud-host").value.trim() || null;
+            const endpoint_name = document.getElementById("cloud-endpoint").value.trim() || "washer";
+            const display_name = document.getElementById("cloud-name").value.trim() || null;
+            const btn = document.getElementById("btn-embedded-login");
+            btn.disabled = true;
+            setFeedback("cloud-feedback", "info", "Starting built-in browser session…");
+            try {
+                const resp = await fetch("/setup/cloud/browser/start", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        country,
+                        host,
+                        endpoint_name,
+                        display_name,
+                        save_on_success: Boolean(host),
+                    }),
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    setFeedback("cloud-feedback", "error", "Could not start embedded browser", escapeHtml(data.error || data.detail || "Unknown error"));
+                    if (resp.status === 501) {
+                        document.getElementById("cloud-manual-fallback").open = true;
+                    }
+                    btn.disabled = false;
+                    return;
+                }
+                cdpSessionId = data.session_id;
+                cdpDims = { w: data.width || 500, h: data.height || 680 };
+                document.getElementById("embedded-browser-box").style.display = "block";
+                document.getElementById("btn-embedded-stop").style.display = "inline-flex";
+                setFeedback("cloud-feedback", "info", "Sign in below", "The server will automatically capture your Miele login code and retrieve household keys.");
+
+                const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+                cdpWs = new WebSocket(`${wsProto}//${location.host}/setup/cloud/browser/${encodeURIComponent(cdpSessionId)}/ws`);
+                cdpWs.onmessage = async (ev) => {
+                    let msg;
+                    try { msg = JSON.parse(ev.data); } catch (_) { return; }
+                    if (msg.type === "frame" && msg.data) {
+                        document.getElementById("cdp-screen").src = "data:image/jpeg;base64," + msg.data;
+                    } else if (msg.type === "url") {
+                        document.getElementById("cdp-url-label").textContent = msg.url || "Miele Login";
+                    } else if (msg.type === "status") {
+                        setFeedback("cloud-feedback", "info", "Authorizing…", escapeHtml(msg.message || ""));
+                    } else if (msg.type === "error") {
+                        setFeedback("cloud-feedback", "error", "Browser login error", escapeHtml(msg.message || "Unknown error"));
+                        stopEmbeddedBrowser();
+                    } else if (msg.type === "completed") {
+                        stopEmbeddedBrowser();
+                        if (msg.device) {
+                            await loadStatusAndDevices();
+                            closeAddModal();
+                            openSuccessModal(
+                                msg.device,
+                                msg.provisioning_info || null,
+                                "Connected using your Miele Cloud household keys — both the official app and Miele Local work together."
+                            );
+                        } else {
+                            const info = msg.provisioning_info || {};
+                            if (info.GroupID) document.getElementById("pair-groupid").value = info.GroupID;
+                            if (info.GroupKey) document.getElementById("pair-groupkey").value = info.GroupKey;
+                            const pairHost = document.getElementById("cloud-host").value.trim();
+                            if (pairHost) document.getElementById("pair-host").value = pairHost;
+                            const pairEp = document.getElementById("cloud-endpoint").value.trim();
+                            if (pairEp) document.getElementById("pair-endpoint").value = pairEp;
+                            const pairNm = document.getElementById("cloud-name").value.trim();
+                            if (pairNm) document.getElementById("pair-name").value = pairNm;
+                            const body = msg.save_warning
+                                ? `${escapeHtml(msg.save_warning)}<br><br>Keys fetched: <code>${escapeHtml(info.GroupID || "")}</code> (pre-filled in 'With Keys' tab).`
+                                : `Keys fetched (<code>${escapeHtml(info.GroupID || "")}</code>) and pre-filled in the <strong>With Keys</strong> tab. Enter the appliance IP (or click Scan LAN) and switch to <strong>With Keys</strong> to save.`;
+                            setFeedback("cloud-feedback", msg.save_warning ? "error" : "success", "Cloud keys retrieved automatically", body);
+                        }
+                    }
+                };
+                cdpWs.onclose = () => { btn.disabled = false; };
+                document.getElementById("cdp-screen").focus();
+            } catch (e) {
+                setFeedback("cloud-feedback", "error", "Failed to connect to built-in browser.", escapeHtml(e.message));
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById("btn-embedded-stop").addEventListener("click", stopEmbeddedBrowser);
+        document.getElementById("btn-embedded-reload").addEventListener("click", () => {
+            if (cdpWs && cdpWs.readyState === 1) cdpWs.send(JSON.stringify({ type: "reload" }));
+        });
+
+        const cdpImg = document.getElementById("cdp-screen");
+        let isDraggingCdp = false;
+        let lastMoveSentAt = 0;
+
+        cdpImg.addEventListener("dragstart", (e) => e.preventDefault());
+        cdpImg.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            cdpImg.focus();
+            isDraggingCdp = true;
+            try { cdpImg.setPointerCapture(e.pointerId); } catch (_) {}
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            const pt = mapCdpCoords(e);
+            cdpWs.send(JSON.stringify({ type: "mouse", event: "mousePressed", x: pt.x, y: pt.y, button: "left", buttons: 1, clickCount: 1 }));
+        });
+        cdpImg.addEventListener("pointermove", (e) => {
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            const now = Date.now();
+            const interval = isDraggingCdp ? 20 : 80;
+            if (now - lastMoveSentAt < interval) return;
+            lastMoveSentAt = now;
+            const pt = mapCdpCoords(e);
+            cdpWs.send(JSON.stringify({
+                type: "mouse",
+                event: "mouseMoved",
+                x: pt.x,
+                y: pt.y,
+                button: isDraggingCdp ? "left" : "none",
+                buttons: isDraggingCdp ? 1 : 0,
+                clickCount: 0,
+            }));
+        });
+        function finishCdpPointer(e) {
+            const wasDragging = isDraggingCdp;
+            isDraggingCdp = false;
+            try { cdpImg.releasePointerCapture(e.pointerId); } catch (_) {}
+            if (!wasDragging || !cdpWs || cdpWs.readyState !== 1) return;
+            const pt = mapCdpCoords(e);
+            cdpWs.send(JSON.stringify({ type: "mouse", event: "mouseMoved", x: pt.x, y: pt.y, button: "left", buttons: 1, clickCount: 0 }));
+            cdpWs.send(JSON.stringify({ type: "mouse", event: "mouseReleased", x: pt.x, y: pt.y, button: "left", buttons: 0, clickCount: 1 }));
+        }
+        cdpImg.addEventListener("pointerup", finishCdpPointer);
+        cdpImg.addEventListener("pointercancel", finishCdpPointer);
+        cdpImg.addEventListener("wheel", (e) => {
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            e.preventDefault();
+            const pt = mapCdpCoords(e);
+            cdpWs.send(JSON.stringify({ type: "mouse", event: "mouseWheel", x: pt.x, y: pt.y, deltaY: e.deltaY }));
+        }, { passive: false });
+
+        const SPECIAL_KEYS = {
+            Backspace: 8, Tab: 9, Enter: 13, Escape: 27,
+            ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46,
+        };
+        cdpImg.addEventListener("keydown", (e) => {
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") return;
+            if (SPECIAL_KEYS[e.key]) {
+                e.preventDefault();
+                cdpWs.send(JSON.stringify({ type: "key", key: e.key, code: e.code, keyCode: SPECIAL_KEYS[e.key] }));
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                cdpWs.send(JSON.stringify({ type: "text", text: e.key }));
+            }
+        });
+        cdpImg.addEventListener("paste", (e) => {
+            if (!cdpWs || cdpWs.readyState !== 1) return;
+            const txt = (e.clipboardData || window.clipboardData).getData("text");
+            if (txt) {
+                e.preventDefault();
+                cdpWs.send(JSON.stringify({ type: "text", text: txt }));
+            }
+        });
+
+        function sendCdpHelperText() {
+            const inp = document.getElementById("cdp-paste-input");
+            const txt = inp.value;
+            if (!txt || !cdpWs || cdpWs.readyState !== 1) return;
+            cdpWs.send(JSON.stringify({ type: "text", text: txt }));
+            inp.value = "";
+            cdpImg.focus();
+        }
+        document.getElementById("btn-cdp-send-text").addEventListener("click", sendCdpHelperText);
+        document.getElementById("cdp-paste-input").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); sendCdpHelperText(); }
+        });
+
         document.getElementById("btn-cloud-login").addEventListener("click", async () => {
             const btn = document.getElementById("btn-cloud-login");
             const country = document.getElementById("cloud-country").value || "dk";
@@ -2252,7 +2504,7 @@
                 setFeedback("cloud-feedback", "error", "Network error", escapeHtml(err.message));
             } finally {
                 btn.disabled = false;
-                btn.textContent = "1. Open Miele Login";
+                btn.textContent = "1. Open Miele Login in New Tab";
             }
         });
 
@@ -3135,6 +3387,7 @@
             m.addEventListener("click", (e) => {
                 if (e.target === m) {
                     if (m.id === "device-modal") closeDeviceModal();
+                    else if (m.id === "add-modal") closeAddModal();
                     else m.classList.remove("open");
                 }
             });
@@ -3142,7 +3395,7 @@
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
                 if (document.getElementById("device-modal").classList.contains("open")) closeDeviceModal();
-                document.getElementById("add-modal").classList.remove("open");
+                closeAddModal();
                 document.getElementById("success-modal").classList.remove("open");
                 document.getElementById("global-stats-modal").classList.remove("open");
             }

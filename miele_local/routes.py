@@ -10,13 +10,22 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .__version__ import __version__
+from .browser_login import EmbeddedBrowserManager
 from .cloud import CONSUMER_CLIENT_IDS, complete_cloud_oauth, start_cloud_oauth
 from .crypto import (
     MieleDOP2UnavailableError,
@@ -134,6 +143,15 @@ class CloudStartRequest(BaseModel):
     country: str = Field(default="dk", min_length=2, max_length=5)
 
 
+class CloudBrowserStartRequest(BaseModel):
+    country: str = Field(default="dk", min_length=2, max_length=5)
+    host: Optional[str] = Field(default=None, max_length=255)
+    endpoint_name: str = Field(default="washer", min_length=1, max_length=64)
+    display_name: Optional[str] = Field(default=None, max_length=120)
+    route: str = Field(default="auto", max_length=32)
+    save_on_success: bool = True
+
+
 class CloudExchangeRequest(BaseModel):
     redirect_url: str = Field(min_length=4)
     state: Optional[str] = None
@@ -152,6 +170,7 @@ def _get_home_name(miele_api) -> str:
 
 def register_routes(app: FastAPI, get_miele_api) -> None:
     """Register all modern REST, Web UI, setup, SSE, and MieleRESTServer-compatible routes."""
+    browser_manager = EmbeddedBrowserManager()
 
     @app.get("/", include_in_schema=False)
     async def root():
@@ -458,6 +477,212 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
                     f"Cloud keys retrieved, but connecting to {req.host.strip()} failed: {exc}"
                 )
         return result
+
+    @app.post("/setup/cloud/browser/start", tags=["Setup"])
+    async def setup_cloud_browser_start(
+        req: Optional[CloudBrowserStartRequest] = None,
+        api_key: Optional[str] = Depends(get_api_key),
+    ):
+        import aiohttp
+
+        miele_api = get_miele_api()
+        country = req.country if req else "dk"
+        session = await miele_api._get_session() if miele_api else aiohttp.ClientSession()
+        try:
+            started = await start_cloud_oauth(session, country)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            if not miele_api:
+                await session.close()
+
+        sess = await asyncio.to_thread(
+            browser_manager.start_session,
+            started["authorize_url"],
+            started["state"],
+            started["country"],
+            host=req.host.strip() if req and req.host else None,
+            endpoint_name=(req.endpoint_name if req else "washer") or "washer",
+            display_name=req.display_name.strip() if req and req.display_name else None,
+            route=(req.route if req else "auto") or "auto",
+            save_on_success=req.save_on_success if req else True,
+        )
+        return {
+            "session_id": sess.session_id,
+            "country": sess.country,
+            "width": sess.width,
+            "height": sess.height,
+        }
+
+    @app.post("/setup/cloud/browser/{session_id}/stop", tags=["Setup"])
+    async def setup_cloud_browser_stop(
+        session_id: str,
+        api_key: Optional[str] = Depends(get_api_key),
+    ):
+        await asyncio.to_thread(browser_manager.close_session, session_id)
+        return {"stopped": True}
+
+    @app.websocket("/setup/cloud/browser/{session_id}/ws")
+    async def setup_cloud_browser_ws(websocket: WebSocket, session_id: str):
+        if API_KEYS:
+            tok = (websocket.query_params.get("token") or "").strip()
+            if tok not in API_KEYS:
+                await websocket.close(code=4401, reason="Unauthorized")
+                return
+
+        sess = browser_manager.get(session_id)
+        if not sess:
+            await websocket.close(code=4404, reason="Session not found")
+            return
+
+        await websocket.accept()
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue(maxsize=30)
+
+        def _enqueue(evt: Dict[str, Any]) -> None:
+            if queue.full():
+                try:
+                    if evt.get("type") == "frame":
+                        return
+                    queue.get_nowait()
+                except Exception:
+                    pass
+            try:
+                queue.put_nowait(evt)
+            except Exception:
+                pass
+
+        sess.set_listener(lambda evt: loop.call_soon_threadsafe(_enqueue, evt))
+        await websocket.send_json({"type": "url", "url": sess.current_page_label})
+        if sess.latest_frame_b64:
+            await websocket.send_json({"type": "frame", "data": sess.latest_frame_b64})
+        if sess.captured_redirect:
+            _enqueue({"type": "mieleauth_captured"})
+
+        async def _sender() -> None:
+            import aiohttp
+
+            while True:
+                evt = await queue.get()
+                etype = evt.get("type")
+                if etype in ("frame", "url", "error"):
+                    await websocket.send_json(evt)
+                    if etype == "error":
+                        return
+                elif etype == "mieleauth_captured":
+                    await websocket.send_json(
+                        {
+                            "type": "status",
+                            "message": "Miele login authorized! Fetching household GroupID & GroupKey…",
+                        }
+                    )
+                    redirect_url = sess.captured_redirect or ""
+                    state = sess.state
+                    host = sess.host
+                    endpoint_name = sess.endpoint_name
+                    display_name = sess.display_name
+                    route = sess.route
+                    save_on_success = sess.save_on_success
+                    await asyncio.to_thread(browser_manager.close_session, session_id)
+
+                    miele_api = get_miele_api()
+                    session = (
+                        await miele_api._get_session()
+                        if miele_api
+                        else aiohttp.ClientSession()
+                    )
+                    try:
+                        gk = await complete_cloud_oauth(
+                            session,
+                            redirect_url=redirect_url,
+                            state=state,
+                        )
+                        result: Dict[str, Any] = {
+                            "type": "completed",
+                            "success": True,
+                            "provisioning_info": {
+                                "GroupID": gk.group_id,
+                                "GroupKey": gk.group_key,
+                            },
+                            "region": gk.region,
+                            "cloud_devices": gk.devices,
+                        }
+                        if host and host.strip() and save_on_success and miele_api:
+                            try:
+                                disp = (
+                                    display_name
+                                    or endpoint_name.replace("_", " ").title()
+                                )
+                                device = await miele_api.add_or_update_appliance(
+                                    endpoint_name=endpoint_name,
+                                    display_name=disp,
+                                    host=host.strip(),
+                                    group_id=gk.group_id,
+                                    group_key=gk.group_key,
+                                    device_route=route or "auto",
+                                )
+                                result["device"] = device
+                            except Exception as exc:
+                                result["save_warning"] = (
+                                    f"Cloud keys retrieved, but connecting to {host.strip()} "
+                                    f"failed: {exc}"
+                                )
+                        await websocket.send_json(result)
+                    except Exception as exc:
+                        await websocket.send_json({"type": "error", "message": str(exc)})
+                    finally:
+                        if not miele_api:
+                            await session.close()
+                    return
+
+        async def _receiver() -> None:
+            while True:
+                msg = await websocket.receive_json()
+                mtype = msg.get("type")
+                if mtype == "mouse":
+                    sess.send_mouse(
+                        msg.get("event", "mouseMoved"),
+                        msg.get("x", 0),
+                        msg.get("y", 0),
+                        msg.get("button", "left"),
+                        msg.get("deltaY", 0),
+                        msg.get("clickCount", 1),
+                        msg.get("buttons", 0),
+                    )
+                elif mtype == "text":
+                    sess.send_text(str(msg.get("text") or ""))
+                elif mtype == "key":
+                    sess.send_key(
+                        str(msg.get("key") or ""),
+                        str(msg.get("code") or ""),
+                        int(msg.get("keyCode") or 0),
+                    )
+                elif mtype == "reload":
+                    sess.reload()
+                elif mtype == "config":
+                    sess.update_target_config(
+                        host=msg.get("host"),
+                        endpoint_name=msg.get("endpoint_name"),
+                        display_name=msg.get("display_name"),
+                        route=msg.get("route"),
+                        save_on_success=msg.get("save_on_success"),
+                    )
+
+        sender_task = asyncio.create_task(_sender())
+        receiver_task = asyncio.create_task(_receiver())
+        try:
+            _, pending = await asyncio.wait(
+                {sender_task, receiver_task},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for task in pending:
+                task.cancel()
+        except WebSocketDisconnect:
+            pass
+        finally:
+            sender_task.cancel()
+            receiver_task.cancel()
+            await asyncio.to_thread(browser_manager.close_session, session_id)
 
     @app.post("/setup/commission", tags=["Setup"])
     async def setup_commission(
