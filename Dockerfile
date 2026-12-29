@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 
+# Embedded Chromium for zero-DevTools in-UI Miele Cloud OAuth login (dbus-x11 avoids systemd in containers)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libdbus-1-3 \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        chromium dbus-x11 fonts-liberation libdbus-1-3 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

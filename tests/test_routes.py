@@ -360,4 +360,95 @@ def test_metrics_discover_and_status_fields(client_and_api):
         assert d_json["appliances"][0]["tech_type"] == "WSF363"
 
 
+def test_embedded_browser_cdp_extraction_and_routes(client_and_api):
+    from miele_local.browser_login import (
+        EmbeddedBrowserManager,
+        EmbeddedBrowserSession,
+        _public_url_label,
+        extract_oauth_redirect_from_cdp,
+    )
+    from miele_local.cloud import CloudGroupKey
+
+    assert (
+        _public_url_label("https://prod.map.miele-iot.com/dk/authorize?code=secret&state=st")
+        == "https://prod.map.miele-iot.com/dk/authorize"
+    )
+    assert extract_oauth_redirect_from_cdp(
+        {
+            "method": "Network.requestWillBeSent",
+            "params": {"request": {"url": "miele://oauth2-code/?code=abc123&state=xyz"}},
+        }
+    ) == "miele://oauth2-code/?code=abc123&state=xyz"
+    assert extract_oauth_redirect_from_cdp(
+        {
+            "method": "Network.responseReceivedExtraInfo",
+            "params": {"headers": {"Location": "miele://oauth2-code/?code=def456&state=uvw"}},
+        }
+    ) == "miele://oauth2-code/?code=def456&state=uvw"
+    assert (
+        extract_oauth_redirect_from_cdp(
+            {
+                "method": "Network.requestWillBeSent",
+                "params": {"request": {"url": "https://prod.map.miele-iot.com/dk/authorize?client_id=abc"}},
+            }
+        )
+        is None
+    )
+
+    client, api, _ = client_and_api
+    fake_sess = EmbeddedBrowserSession(
+        "testsess1",
+        "https://prod.map.miele-iot.com/dk/authorize?state=s1",
+        "s1",
+        "dk",
+        host="10.0.20.13",
+        endpoint_name="washer",
+        save_on_success=False,
+    )
+    fake_sess.captured_redirect = "miele://oauth2-code/?code=okcode&state=s1"
+
+    def fake_start_session(self, authorize_url, state, country, **kwargs):
+        self._sessions[fake_sess.session_id] = fake_sess
+        return fake_sess
+
+    gk = CloudGroupKey(
+        group_id="6BD71E44119ABF7F",
+        group_key="CD" * 64,
+        devices=[{"fabNumber": "000151876559"}],
+        region="EU",
+    )
+    with (
+        patch(
+            "miele_local.routes.start_cloud_oauth",
+            AsyncMock(
+                return_value={
+                    "authorize_url": "https://prod.map.miele-iot.com/dk/authorize?state=s1",
+                    "state": "s1",
+                    "country": "dk",
+                }
+            ),
+        ),
+        patch.object(EmbeddedBrowserManager, "start_session", fake_start_session),
+        patch("miele_local.routes.complete_cloud_oauth", AsyncMock(return_value=gk)),
+    ):
+        r_start = client.post("/setup/cloud/browser/start", json={"country": "dk"})
+        assert r_start.status_code == 200
+        assert r_start.json()["session_id"] == "testsess1"
+
+        with client.websocket_connect("/setup/cloud/browser/testsess1/ws") as ws:
+            msg_url = ws.receive_json()
+            assert msg_url["type"] == "url"
+            msg_status = ws.receive_json()
+            assert msg_status["type"] == "status"
+            msg_done = ws.receive_json()
+            assert msg_done["type"] == "completed"
+            assert msg_done["provisioning_info"]["GroupID"] == "6BD71E44119ABF7F"
+            assert msg_done["region"] == "EU"
+
+        r_stop = client.post("/setup/cloud/browser/testsess1/stop")
+        assert r_stop.status_code == 200
+        assert r_stop.json()["stopped"] is True
+
+
+
 
