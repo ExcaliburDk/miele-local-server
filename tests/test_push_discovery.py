@@ -258,6 +258,7 @@ def test_discover_appliances_autofills_known_keys_and_route(tmp_path):
 
         with (
             patch("miele_local.api.discover_mdns_appliances", AsyncMock(return_value=[])),
+            patch("miele_local.api.detect_lan_ip_toward", return_value="10.0.20.5"),
             patch("miele_local.api.scan_subnet_for_miele", AsyncMock(return_value=[http_hit])),
             patch("miele_local.crypto.MieleCryptoProvider.send_http_request", side_effect=fake_send),
         ):

@@ -463,7 +463,9 @@ class MieleLocalAPI:
         if scan_subnets:
             known_ips = [app.get("host", "") for app in self.state_manager.get_all_appliances()]
             known_ips.extend(found_by_ip.keys())
-            lan_ip = detect_lan_ip_toward(known_ips)
+            lan_ip = detect_lan_ip_toward(
+                known_ips or ["1.1.1.1", "10.0.0.1", "192.168.1.1"]
+            )
             if lan_ip:
                 known_ips.append(lan_ip)
             for tmpl in subnet_templates(known_ips):
