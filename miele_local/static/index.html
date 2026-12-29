@@ -1276,8 +1276,15 @@
                 <!-- Tab 3: 100% Local Only (Commissioning) -->
                 <div class="add-tab-pane" id="addtab-commission" style="display:none;">
                     <div class="sheet-section">
-                        <div class="hint-box">
-                            <strong>Local-only mode:</strong> Generates brand-new keys directly on the appliance. The official Miele phone app will stop working for this appliance (and re-linking it in the official app later will overwrite these keys).
+                        <div class="hint-box" style="line-height:1.5;">
+                            <strong>How to switch to 100% Local-only keys:</strong>
+                            <ol style="margin:6px 0 6px 18px; padding:0;">
+                                <li>If the appliance is currently linked to the <strong>official Miele app</strong>, it will reject new local keys (<code>HTTP 403</code>) until unlinked. Open the Miele app → appliance <strong>Settings → Remove device</strong> while the machine is awake and online.</li>
+                                <li>If it still refuses pairing after removing it from the app, reset <strong>Miele@home</strong> on the appliance's display (<strong>Settings → Miele@home → Factory reset</strong>) and reconnect it to Wi-Fi (WPS or <strong>📶 Wi-Fi Setup</strong>).</li>
+                            </ol>
+                            <div style="font-size:12px;">
+                                The official Miele phone app will stop working for this appliance. <em>Tip: If you already connected via <strong>☁ Browser Login</strong>, you don't need this step — just block the appliance's internet access on your router to make it local-only.</em>
+                            </div>
                         </div>
                         <div class="form-grid">
                             <div class="form-group">
