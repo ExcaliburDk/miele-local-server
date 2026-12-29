@@ -1160,40 +1160,23 @@
                 <button class="modal-close" onclick="closeAddModal()" aria-label="Close">✕</button>
             </div>
             <div class="sheet-body">
-                <p style="font-size:13px; color:var(--m3-on-surface-variant);">
-                    Choose <strong>one</strong> of the methods below to connect an appliance:
-                </p>
-
-                <div class="sheet-section" style="padding:12px 14px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <button class="m3-btn-tonal m3-btn-sm" id="btn-scan-lan" type="button">🔍 Scan LAN</button>
-                            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--m3-on-surface-variant); cursor:pointer;">
-                                <input type="checkbox" id="discover-scan-subnets">
-                                Also probe /24 subnets
-                            </label>
-                        </div>
-                        <span id="discover-status" style="font-size:12px; color:var(--m3-on-surface-variant);">Auto-find Miele IP via mDNS</span>
-                    </div>
-                    <div id="discover-results" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
-                </div>
-
                 <div class="tabs" id="add-tabs">
-                    <button class="tab-btn active" data-addtab="cloud">Keep Official App</button>
-                    <button class="tab-btn" data-addtab="commission">100% Local Only</button>
-                    <button class="tab-btn" data-addtab="existing">With Keys</button>
-                    <button class="tab-btn" data-addtab="wifi">Wi-Fi Setup</button>
-                    <button class="tab-btn" data-addtab="yaml">Import YAML</button>
+                    <button class="tab-btn active" data-addtab="cloud">☁ Browser Login</button>
+                    <button class="tab-btn" data-addtab="existing">🔍 LAN &amp; Keys</button>
+                    <button class="tab-btn" data-addtab="commission">🏠 Local Only</button>
+                    <button class="tab-btn" data-addtab="url">🔗 Login URL</button>
+                    <button class="tab-btn" data-addtab="yaml">📦 Import YAML</button>
+                    <button class="tab-btn" data-addtab="wifi">📶 Wi-Fi Setup</button>
                 </div>
 
-                <!-- Method 1: Keep Official Miele App (Cloud Keys) -->
+                <!-- Tab 1: Built-in Embedded Browser Login (Keep Official Miele App) -->
                 <div class="add-tab-pane" id="addtab-cloud">
                     <div class="sheet-section">
-                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
-                            <strong>Keep both working together:</strong> Fetches your household's existing <code>GroupID</code> and <code>GroupKey</code> via a one-time Miele login so both the official Miele app and Miele Local work at the same time.
-                        </p>
-                        <div class="form-grid">
-                            <div class="form-group">
+                        <div style="font-size:13px; color:var(--m3-on-surface-variant); line-height:1.5;">
+                            Sign in once in the built-in browser window — the server automatically retrieves your household <code>GroupID</code> and <code>GroupKey</code> so both the official Miele app and Miele Local work simultaneously.
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                            <div class="form-group" style="min-width:170px; flex:1;">
                                 <label>Miele Account Country</label>
                                 <select id="cloud-country">
                                     <option value="dk" selected>Denmark (dk)</option>
@@ -1209,25 +1192,11 @@
                                     <option value="au">Australia (au)</option>
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <label>Appliance IP Address</label>
-                                <input id="cloud-host" type="text" placeholder="10.0.20.13">
-                            </div>
-                            <div class="form-group">
-                                <label>Endpoint ID (slug, e.g. vaskemaskine)</label>
-                                <input id="cloud-endpoint" type="text" placeholder="vaskemaskine">
-                            </div>
-                            <div class="form-group">
-                                <label>Display Name (optional)</label>
-                                <input id="cloud-name" type="text" placeholder="Miele Vaskemaskine">
-                            </div>
+                            <button class="m3-btn-filled" id="btn-embedded-login" type="button">Open Browser Login</button>
+                            <button class="m3-btn-tonal" id="btn-embedded-stop" type="button" style="display:none;">✕ Close</button>
                         </div>
 
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <button class="m3-btn-filled" id="btn-embedded-login" type="button">🌐 Open Browser Login</button>
-                            <button class="m3-btn-tonal" id="btn-embedded-stop" type="button" style="display:none;">✕ Close</button>
-                            <span style="font-size:12px; color:var(--m3-on-surface-variant);">Automatically captures the Miele login code inside this window (no F12 needed).</span>
-                        </div>
+                        <div id="cloud-prefill-note" style="display:none; font-size:12px; color:var(--m3-primary); font-weight:600;"></div>
 
                         <div id="embedded-browser-box" style="display:none; border:1px solid var(--m3-outline-variant); border-radius:16px; overflow:hidden; background:var(--m3-surface);">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; background:var(--m3-surface-container-low); border-bottom:1px solid var(--m3-outline-variant); font-size:12px;">
@@ -1244,36 +1213,67 @@
                         </div>
 
                         <div id="cloud-feedback" class="feedback-box"></div>
-
-                        <details id="cloud-manual-fallback" style="border:1px solid var(--m3-outline-variant); border-radius:14px; padding:10px 12px; background:var(--m3-surface);">
-                            <summary style="cursor:pointer; font-size:12.5px; font-weight:600; color:var(--m3-on-surface-variant);">
-                                Manual fallback: open in external browser tab &amp; copy F12 URL
-                            </summary>
-                            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
-                                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                    <button class="m3-btn-tonal m3-btn-sm" id="btn-cloud-login" type="button">1. Open Miele Login in New Tab</button>
-                                </div>
-                                <div id="cloud-login-link-box" style="display:none; font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface-container-low); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:10px;">
-                                    <div><strong>Step 2:</strong> Sign in on the Miele page (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--m3-primary); font-weight:700;">re-open login link</a>).</div>
-                                    <div style="margin-top:4px;">When login finishes, open <strong>F12 → Console</strong> (or <strong>Network</strong> with <em>Preserve log</em>), copy the <code>miele://oauth2-code/?code=...</code> URL, and paste it below:</div>
-                                    <details style="margin-top:6px;">
-                                        <summary style="cursor:pointer; font-weight:600; color:var(--m3-on-surface-variant);">Example: Where to copy the code in F12 → Console</summary>
-                                        <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:10px; border:1px solid var(--m3-outline-variant);">
-                                    </details>
-                                </div>
-                                <div class="form-group full">
-                                    <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
-                                    <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
-                                </div>
-                                <div style="display:flex; justify-content:flex-end;">
-                                    <button class="m3-btn-filled m3-btn-sm" id="btn-cloud-exchange" type="button">2. Fetch Keys &amp; Connect</button>
-                                </div>
-                            </div>
-                        </details>
                     </div>
                 </div>
 
-                <!-- Method 2: 100% Local Only (Commissioning) -->
+                <!-- Tab 2: LAN Scan & Existing Keys -->
+                <div class="add-tab-pane" id="addtab-existing" style="display:none;">
+                    <div class="sheet-section" style="margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                                <button class="m3-btn-tonal m3-btn-sm" id="btn-scan-lan" type="button">🔍 Scan LAN</button>
+                                <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--m3-on-surface-variant); cursor:pointer;">
+                                    <input type="checkbox" id="discover-scan-subnets">
+                                    Also probe /24 subnets
+                                </label>
+                            </div>
+                            <span id="discover-status" style="font-size:12px; color:var(--m3-on-surface-variant);">Click a found appliance to prefill</span>
+                        </div>
+                        <div id="discover-results" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"></div>
+                    </div>
+
+                    <div class="sheet-section">
+                        <div style="font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface); border:1px solid var(--m3-outline-variant); border-radius:14px; padding:10px 12px; line-height:1.5;">
+                            Connect an appliance using its <code>GroupID</code> and <code>GroupKey</code> (either fetched via <strong>☁ Browser Login</strong> or copied from <code>keys.json</code>).
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Appliance IP Address</label>
+                                <input id="pair-host" type="text" placeholder="10.0.20.13">
+                            </div>
+                            <div class="form-group">
+                                <label>Endpoint ID (slug)</label>
+                                <input id="pair-endpoint" type="text" placeholder="vaskemaskine">
+                            </div>
+                            <div class="form-group">
+                                <label>Display Name</label>
+                                <input id="pair-name" type="text" placeholder="Miele Vaskemaskine">
+                            </div>
+                            <div class="form-group">
+                                <label>Route (12-digit serial or "auto")</label>
+                                <input id="pair-route" type="text" value="auto">
+                            </div>
+                            <div class="form-group">
+                                <label>GroupID (16 hex chars)</label>
+                                <input id="pair-groupid" type="text" placeholder="8E156D44B8587D36">
+                            </div>
+                            <div class="form-group">
+                                <label>GroupKey (128 hex chars)</label>
+                                <input id="pair-groupkey" type="text" placeholder="128 hex characters...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Or paste keys.json to auto-fill GroupID &amp; GroupKey</label>
+                                <textarea id="pair-keysjson" rows="2" placeholder='{"GroupID": "...", "GroupKey": "..."}'></textarea>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button class="m3-btn-filled" id="btn-pair-existing">Save &amp; Connect</button>
+                        </div>
+                        <div id="pair-feedback" class="feedback-box"></div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: 100% Local Only (Commissioning) -->
                 <div class="add-tab-pane" id="addtab-commission" style="display:none;">
                     <div class="sheet-section">
                         <div class="hint-box">
@@ -1300,46 +1300,60 @@
                     </div>
                 </div>
 
-                <!-- Method 3: Connect with Existing Keys -->
-                <div class="add-tab-pane" id="addtab-existing" style="display:none;">
+                <!-- Tab 4: External Browser Tab + Paste Login URL -->
+                <div class="add-tab-pane" id="addtab-url" style="display:none;">
                     <div class="sheet-section">
-                        <p style="font-size:13px; color:var(--m3-on-surface-variant);">
-                            Use this if your appliance is already paired and you have its <code>GroupID</code> and <code>GroupKey</code>.
-                        </p>
+                        <div style="font-size:12.5px; color:var(--m3-on-surface-variant); background:var(--m3-surface); border:1px solid var(--m3-outline-variant); border-radius:14px; padding:10px 12px; line-height:1.5;">
+                            <strong>External Browser Tab + Redirect URL:</strong> Use this if you prefer signing in from a separate browser tab. Open <strong>F12 → Console</strong> (or <strong>Network</strong> with <em>Preserve log</em>), copy the <code>miele://oauth2-code/?code=...</code> URL, and paste it below.
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                            <div class="form-group" style="min-width:170px; flex:1;">
+                                <label>Miele Account Country</label>
+                                <select id="url-country">
+                                    <option value="dk" selected>Denmark (dk)</option>
+                                    <option value="de">Germany (de)</option>
+                                    <option value="se">Sweden (se)</option>
+                                    <option value="no">Norway (no)</option>
+                                    <option value="gb">United Kingdom (gb)</option>
+                                    <option value="nl">Netherlands (nl)</option>
+                                    <option value="at">Austria (at)</option>
+                                    <option value="ch">Switzerland (ch)</option>
+                                    <option value="fr">France (fr)</option>
+                                    <option value="us">United States (us)</option>
+                                    <option value="au">Australia (au)</option>
+                                </select>
+                            </div>
+                            <button class="m3-btn-tonal" id="btn-cloud-login" type="button">1. Open Login in External Tab</button>
+                        </div>
+                        <div id="cloud-login-link-box" style="display:none; font-size:12px; color:var(--m3-on-surface-variant); background:var(--m3-surface); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:10px;">
+                            <div>Login opened (<a id="cloud-auth-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--m3-primary); font-weight:700;">open link again</a>). Copy <code>miele://oauth2-code/?code=...</code> from F12 Console / Network and paste below:</div>
+                            <details style="margin-top:6px;">
+                                <summary style="cursor:pointer; font-weight:600; color:var(--m3-on-surface-variant);">Example: Where to copy the code in F12 → Console</summary>
+                                <img src="/static/oauth-console-help.png" alt="Example of miele://oauth2-code URL in browser DevTools Console" style="display:block; width:100%; margin-top:6px; border-radius:10px; border:1px solid var(--m3-outline-variant);">
+                            </details>
+                        </div>
                         <div class="form-grid">
-                            <div class="form-group">
-                                <label>Appliance IP Address</label>
-                                <input id="pair-host" type="text" placeholder="10.0.20.13">
+                            <div class="form-group full">
+                                <label>Paste Redirect URL (<code>miele://oauth2-code/?code=...</code>)</label>
+                                <input id="cloud-redirect-url" type="text" placeholder="miele://oauth2-code/?code=...&state=...">
                             </div>
                             <div class="form-group">
-                                <label>Endpoint ID (slug)</label>
-                                <input id="pair-endpoint" type="text" placeholder="oven">
+                                <label>Appliance IP Address (optional)</label>
+                                <input id="url-host" type="text" placeholder="10.0.20.13">
                             </div>
                             <div class="form-group">
-                                <label>Display Name</label>
-                                <input id="pair-name" type="text" placeholder="Kitchen Oven H7264BP">
-                            </div>
-                            <div class="form-group">
-                                <label>Route (12-digit serial or "auto")</label>
-                                <input id="pair-route" type="text" value="auto">
-                            </div>
-                            <div class="form-group">
-                                <label>GroupID (16 hex chars)</label>
-                                <input id="pair-groupid" type="text" placeholder="8E156D44B8587D36">
-                            </div>
-                            <div class="form-group">
-                                <label>GroupKey (128 hex chars)</label>
-                                <input id="pair-groupkey" type="text" placeholder="128 hex characters...">
+                                <label>Endpoint ID (optional)</label>
+                                <input id="url-endpoint" type="text" placeholder="vaskemaskine">
                             </div>
                             <div class="form-group full">
-                                <label>Or paste keys.json to auto-fill GroupID &amp; GroupKey</label>
-                                <textarea id="pair-keysjson" rows="3" placeholder='{"GroupID": "...", "GroupKey": "..."}'></textarea>
+                                <label>Display Name (optional)</label>
+                                <input id="url-name" type="text" placeholder="Miele Vaskemaskine">
                             </div>
                         </div>
                         <div style="display:flex; justify-content:flex-end;">
-                            <button class="m3-btn-filled" id="btn-pair-existing">Connect Appliance</button>
+                            <button class="m3-btn-filled" id="btn-cloud-exchange" type="button">2. Fetch Keys from URL</button>
                         </div>
-                        <div id="pair-feedback" class="feedback-box"></div>
+                        <div id="url-feedback" class="feedback-box"></div>
                     </div>
                 </div>
 
@@ -2133,26 +2147,44 @@
             });
         }
 
+        let pendingCloudTarget = null;
+
         function openAddModal(tabName = null, prefill = null) {
-            ["cloud-feedback", "comm-feedback", "pair-feedback", "wifi-feedback", "yaml-feedback"].forEach(clearFeedback);
-            if (tabName) switchAddTab(tabName);
+            ["cloud-feedback", "comm-feedback", "pair-feedback", "url-feedback", "wifi-feedback", "yaml-feedback"].forEach(clearFeedback);
+            const noteEl = document.getElementById("cloud-prefill-note");
             if (prefill) {
+                pendingCloudTarget = {
+                    host: prefill.host || null,
+                    endpoint_name: prefill.endpoint || "washer",
+                    display_name: prefill.name || null,
+                };
                 if (prefill.host) {
-                    document.getElementById("cloud-host").value = prefill.host;
+                    document.getElementById("url-host").value = prefill.host;
                     document.getElementById("comm-host").value = prefill.host;
                     document.getElementById("pair-host").value = prefill.host;
                 }
                 if (prefill.endpoint) {
-                    document.getElementById("cloud-endpoint").value = prefill.endpoint;
+                    document.getElementById("url-endpoint").value = prefill.endpoint;
                     document.getElementById("comm-endpoint").value = prefill.endpoint;
                     document.getElementById("pair-endpoint").value = prefill.endpoint;
                 }
                 if (prefill.name) {
-                    document.getElementById("cloud-name").value = prefill.name;
+                    document.getElementById("url-name").value = prefill.name;
                     document.getElementById("comm-name").value = prefill.name;
                     document.getElementById("pair-name").value = prefill.name;
                 }
+                if (noteEl && prefill.host) {
+                    noteEl.textContent = `Target appliance prefilled: ${prefill.name || prefill.endpoint || "Miele"} (${prefill.host})`;
+                    noteEl.style.display = "block";
+                }
+            } else {
+                pendingCloudTarget = null;
+                if (noteEl) {
+                    noteEl.textContent = "";
+                    noteEl.style.display = "none";
+                }
             }
+            if (tabName) switchAddTab(tabName);
             document.getElementById("add-modal").classList.add("open");
         }
         function closeAddModal() {
@@ -2275,24 +2307,6 @@
             if (loginBtn) loginBtn.disabled = false;
         }
 
-        function sendCdpTargetConfig() {
-            if (!cdpWs || cdpWs.readyState !== 1) return;
-            const host = document.getElementById("cloud-host").value.trim() || null;
-            const endpoint_name = document.getElementById("cloud-endpoint").value.trim() || "washer";
-            const display_name = document.getElementById("cloud-name").value.trim() || null;
-            cdpWs.send(JSON.stringify({
-                type: "config",
-                host,
-                endpoint_name,
-                display_name,
-                save_on_success: Boolean(host),
-            }));
-        }
-
-        ["cloud-host", "cloud-endpoint", "cloud-name"].forEach(id => {
-            document.getElementById(id).addEventListener("input", sendCdpTargetConfig);
-        });
-
         function mapCdpCoords(e) {
             const img = document.getElementById("cdp-screen");
             const rect = img.getBoundingClientRect();
@@ -2305,9 +2319,9 @@
         document.getElementById("btn-embedded-login").addEventListener("click", async () => {
             stopEmbeddedBrowser();
             const country = document.getElementById("cloud-country").value || "dk";
-            const host = document.getElementById("cloud-host").value.trim() || null;
-            const endpoint_name = document.getElementById("cloud-endpoint").value.trim() || "washer";
-            const display_name = document.getElementById("cloud-name").value.trim() || null;
+            const host = (pendingCloudTarget && pendingCloudTarget.host) || document.getElementById("pair-host").value.trim() || null;
+            const endpoint_name = (pendingCloudTarget && pendingCloudTarget.endpoint_name) || document.getElementById("pair-endpoint").value.trim() || "washer";
+            const display_name = (pendingCloudTarget && pendingCloudTarget.display_name) || document.getElementById("pair-name").value.trim() || null;
             const btn = document.getElementById("btn-embedded-login");
             btn.disabled = true;
             setFeedback("cloud-feedback", "info", "Starting built-in browser session…");
@@ -2325,10 +2339,10 @@
                 });
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok) {
-                    setFeedback("cloud-feedback", "error", "Could not start embedded browser", escapeHtml(data.error || data.detail || "Unknown error"));
-                    if (resp.status === 501) {
-                        document.getElementById("cloud-manual-fallback").open = true;
-                    }
+                    const fallbackHint = resp.status === 501
+                        ? ` <button type="button" class="m3-btn-tonal m3-btn-sm" style="margin-top:8px;" onclick="switchAddTab('url')">Use 🔗 Login URL tab →</button>`
+                        : "";
+                    setFeedback("cloud-feedback", "error", "Could not start embedded browser", escapeHtml(data.error || data.detail || "Unknown error") + fallbackHint);
                     btn.disabled = false;
                     return;
                 }
@@ -2366,15 +2380,9 @@
                             const info = msg.provisioning_info || {};
                             if (info.GroupID) document.getElementById("pair-groupid").value = info.GroupID;
                             if (info.GroupKey) document.getElementById("pair-groupkey").value = info.GroupKey;
-                            const pairHost = document.getElementById("cloud-host").value.trim();
-                            if (pairHost) document.getElementById("pair-host").value = pairHost;
-                            const pairEp = document.getElementById("cloud-endpoint").value.trim();
-                            if (pairEp) document.getElementById("pair-endpoint").value = pairEp;
-                            const pairNm = document.getElementById("cloud-name").value.trim();
-                            if (pairNm) document.getElementById("pair-name").value = pairNm;
                             const body = msg.save_warning
-                                ? `${escapeHtml(msg.save_warning)}<br><br>Keys fetched: <code>${escapeHtml(info.GroupID || "")}</code> (pre-filled in 'With Keys' tab).`
-                                : `Keys fetched (<code>${escapeHtml(info.GroupID || "")}</code>) and pre-filled in the <strong>With Keys</strong> tab. Enter the appliance IP (or click Scan LAN) and switch to <strong>With Keys</strong> to save.`;
+                                ? `${escapeHtml(msg.save_warning)}<br><br>Keys fetched: <code>${escapeHtml(info.GroupID || "")}</code> (pre-filled in <strong>🔍 LAN &amp; Keys</strong>).<div style="margin-top:8px;"><button type="button" class="m3-btn-tonal m3-btn-sm" onclick="switchAddTab('existing')">Open 🔍 LAN &amp; Keys →</button></div>`
+                                : `Keys fetched (<code>${escapeHtml(info.GroupID || "")}</code>) and pre-filled in <strong>🔍 LAN &amp; Keys</strong>.<div style="margin-top:8px;"><button type="button" class="m3-btn-filled m3-btn-sm" onclick="switchAddTab('existing')">Continue to 🔍 LAN &amp; Keys →</button></div>`;
                             setFeedback("cloud-feedback", msg.save_warning ? "error" : "success", "Cloud keys retrieved automatically", body);
                         }
                     }
@@ -2480,10 +2488,10 @@
 
         document.getElementById("btn-cloud-login").addEventListener("click", async () => {
             const btn = document.getElementById("btn-cloud-login");
-            const country = document.getElementById("cloud-country").value || "dk";
+            const country = document.getElementById("url-country").value || "dk";
             btn.disabled = true;
             btn.textContent = "Opening…";
-            clearFeedback("cloud-feedback");
+            clearFeedback("url-feedback");
             try {
                 const resp = await fetch("/setup/cloud/start", {
                     method: "POST",
@@ -2492,7 +2500,7 @@
                 });
                 const data = await resp.json();
                 if (!resp.ok) {
-                    setFeedback("cloud-feedback", "error", "Could not start Miele login", escapeHtml(data.detail || "Unknown error"));
+                    setFeedback("url-feedback", "error", "Could not start Miele login", escapeHtml(data.detail || "Unknown error"));
                     return;
                 }
                 activeCloudState = data.state;
@@ -2501,27 +2509,27 @@
                 document.getElementById("cloud-login-link-box").style.display = "block";
                 window.open(data.authorize_url, "_blank", "noopener,noreferrer");
             } catch (err) {
-                setFeedback("cloud-feedback", "error", "Network error", escapeHtml(err.message));
+                setFeedback("url-feedback", "error", "Network error", escapeHtml(err.message));
             } finally {
                 btn.disabled = false;
-                btn.textContent = "1. Open Miele Login in New Tab";
+                btn.textContent = "1. Open Login in External Tab";
             }
         });
 
         document.getElementById("btn-cloud-exchange").addEventListener("click", async () => {
             const btn = document.getElementById("btn-cloud-exchange");
             const redirect_url = document.getElementById("cloud-redirect-url").value.trim();
-            const host = document.getElementById("cloud-host").value.trim() || null;
-            const endpoint_name = document.getElementById("cloud-endpoint").value.trim() || "washer";
-            const display_name = document.getElementById("cloud-name").value.trim() || null;
+            const host = document.getElementById("url-host").value.trim() || null;
+            const endpoint_name = document.getElementById("url-endpoint").value.trim() || "washer";
+            const display_name = document.getElementById("url-name").value.trim() || null;
 
             if (!redirect_url) {
-                setFeedback("cloud-feedback", "error", "Redirect URL required", "Click '1. Open Miele Login', sign in, and paste the miele://oauth2-code/?code=... URL first.");
+                setFeedback("url-feedback", "error", "Redirect URL required", "Click '1. Open Login in External Tab', sign in, and paste the miele://oauth2-code/?code=... URL first.");
                 return;
             }
             btn.disabled = true;
             btn.textContent = "Fetching keys…";
-            setFeedback("cloud-feedback", "info", "Exchanging Miele login for household keys…", "Retrieving GroupID/GroupKey from Miele Cloud without affecting your phone app.");
+            setFeedback("url-feedback", "info", "Exchanging Miele login for household keys…", "Retrieving GroupID/GroupKey from Miele Cloud without affecting your phone app.");
             try {
                 const resp = await fetch("/setup/cloud/exchange", {
                     method: "POST",
@@ -2537,7 +2545,7 @@
                 });
                 const data = await resp.json();
                 if (!resp.ok) {
-                    setFeedback("cloud-feedback", "error", "Could not fetch Miele Cloud keys", escapeHtml(data.detail || "Check the pasted redirect URL and try again."));
+                    setFeedback("url-feedback", "error", "Could not fetch Miele Cloud keys", escapeHtml(data.detail || "Check the pasted redirect URL and try again."));
                     return;
                 }
                 if (data.device) {
@@ -2553,15 +2561,15 @@
                     if (info.GroupID) document.getElementById("pair-groupid").value = info.GroupID;
                     if (info.GroupKey) document.getElementById("pair-groupkey").value = info.GroupKey;
                     const msg = data.save_warning
-                        ? `${escapeHtml(data.save_warning)}<br><br>Keys fetched: <code>${escapeHtml(info.GroupID || "")}</code> (pre-filled in 'With Keys' tab).`
-                        : `Keys fetched (<code>${escapeHtml(info.GroupID || "")}</code>). Enter an appliance IP above or switch to the 'With Keys' tab to save.`;
-                    setFeedback("cloud-feedback", data.save_warning ? "error" : "success", "Cloud keys retrieved", msg);
+                        ? `${escapeHtml(data.save_warning)}<br><br>Keys fetched: <code>${escapeHtml(info.GroupID || "")}</code> (pre-filled in <strong>🔍 LAN &amp; Keys</strong>).`
+                        : `Keys fetched (<code>${escapeHtml(info.GroupID || "")}</code>) and pre-filled in <strong>🔍 LAN &amp; Keys</strong>.<div style="margin-top:8px;"><button type="button" class="m3-btn-filled m3-btn-sm" onclick="switchAddTab('existing')">Continue to 🔍 LAN &amp; Keys →</button></div>`;
+                    setFeedback("url-feedback", data.save_warning ? "error" : "success", "Cloud keys retrieved", msg);
                 }
             } catch (err) {
-                setFeedback("cloud-feedback", "error", "Connection error", escapeHtml(err.message));
+                setFeedback("url-feedback", "error", "Connection error", escapeHtml(err.message));
             } finally {
                 btn.disabled = false;
-                btn.textContent = "2. Fetch Keys & Connect";
+                btn.textContent = "2. Fetch Keys from URL";
             }
         });
 
