@@ -102,6 +102,7 @@ class MieleLocalAPI:
         self._push_listeners: Dict[str, MielePushListener] = {}
         self._discovery_watcher: Optional[MieleDiscoveryWatcher] = None
         self._recovery_cooldown: Dict[int, float] = {}
+        self._known_household_keys: Dict[str, str] = {}
         self.change_tracker = {
             "polls_completed": 0,
             "state_changes": 0,
@@ -360,6 +361,93 @@ class MieleLocalAPI:
                 return item.ip
         return None
 
+    def remember_household_keys(self, group_id: str, group_key: str) -> None:
+        """Cache and persist household GroupID/GroupKey so Scan LAN can autofill paired devices."""
+        gid = (group_id or "").strip().upper()
+        gkey = (group_key or "").strip().upper()
+        if len(gid) != 16 or len(gkey) != 128:
+            return
+        self._known_household_keys[gid] = gkey
+        try:
+            raw = self.state_manager.get_setting("household_keys")
+            stored = json.loads(raw) if raw else {}
+            if not isinstance(stored, dict):
+                stored = {}
+        except Exception:
+            stored = {}
+        stored[gid] = gkey
+        self.state_manager.set_setting("household_keys", json.dumps(stored))
+
+    def _get_known_household_keys(self) -> Dict[str, str]:
+        known: Dict[str, str] = dict(self._known_household_keys)
+        try:
+            raw = self.state_manager.get_setting("household_keys")
+            stored = json.loads(raw) if raw else {}
+            if isinstance(stored, dict):
+                for gid, gkey in stored.items():
+                    if gid and gkey:
+                        known[str(gid).strip().upper()] = str(gkey).strip().upper()
+        except Exception:
+            pass
+        for app in self.state_manager.get_all_appliances():
+            gid = (app.get("group_id") or "").strip().upper()
+            gkey = (app.get("group_key") or "").strip().upper()
+            if gid and gkey:
+                known[gid] = gkey
+        return known
+
+    async def _probe_ip_with_known_keys(
+        self,
+        ip: str,
+        known_keys: Dict[str, str],
+        preferred_gid: Optional[str] = None,
+        need_ident: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        """Probe an appliance IP with known household keys to resolve verified route & tech_type."""
+        if not ip or not known_keys:
+            return None
+        ordered_gids: List[str] = []
+        if preferred_gid and preferred_gid.upper() in known_keys:
+            ordered_gids.append(preferred_gid.upper())
+        for gid in known_keys:
+            if gid not in ordered_gids:
+                ordered_gids.append(gid)
+
+        session = await self._get_session()
+        for gid in ordered_gids:
+            gkey = known_keys[gid]
+            provider = MieleCryptoProvider(MieleProvisioningInfo(gid, gkey))
+            try:
+                dev_bytes, _, _ = await provider.send_http_request(
+                    "GET", ip, "Devices", session=session, timeout=1.5
+                )
+                dev_map = json.loads(dev_bytes.decode("utf-8")) if dev_bytes else {}
+            except Exception:
+                continue
+            if not isinstance(dev_map, dict) or not dev_map:
+                continue
+
+            route = str(list(dev_map.keys())[0]).strip()
+            res: Dict[str, Any] = {
+                "group_id": gid,
+                "group_key": gkey,
+                "route": route,
+            }
+            if need_ident:
+                try:
+                    id_bytes, _, _ = await provider.send_http_request(
+                        "GET", ip, f"Devices/{route}/Ident", session=session, timeout=1.5
+                    )
+                    raw_ident = json.loads(id_bytes.decode("utf-8")) if id_bytes else {}
+                    if isinstance(raw_ident, dict):
+                        ident_label = raw_ident.get("DeviceIdentLabel") or {}
+                        res["tech_type"] = ident_label.get("TechType")
+                        res["device_type"] = raw_ident.get("DeviceType")
+                except Exception:
+                    pass
+            return res
+        return None
+
     async def discover_appliances(
         self, timeout: float = 3.0, scan_subnets: bool = False
     ) -> List[Dict[str, Any]]:
@@ -383,28 +471,65 @@ class MieleLocalAPI:
                     if item.ip not in found_by_ip:
                         found_by_ip[item.ip] = item
 
-        existing_by_host = {
-            (app.get("host") or "").strip(): app
-            for app in self.state_manager.get_all_appliances()
+        all_apps = self.state_manager.get_all_appliances()
+        existing_by_host = {(app.get("host") or "").strip(): app for app in all_apps}
+        existing_by_route = {
+            (app.get("device_route") or "").strip().zfill(12): app
+            for app in all_apps
+            if app.get("device_route")
         }
-        known_groups = {
-            (app.get("group_id") or "").strip().upper()
-            for app in self.state_manager.get_all_appliances()
-            if app.get("group_id")
-        }
+        known_keys = self._get_known_household_keys()
 
         enriched: List[Dict[str, Any]] = []
         for item in sorted(found_by_ip.values(), key=lambda x: x.ip):
             entry = item.to_dict()
             matched = existing_by_host.get(item.ip)
+
+            probed: Optional[Dict[str, Any]] = None
+            if known_keys and (
+                matched is None
+                or not item.tech_type
+                or not item.group_id
+                or item.group_id in known_keys
+            ):
+                probed = await self._probe_ip_with_known_keys(
+                    item.ip,
+                    known_keys,
+                    preferred_gid=(matched.get("group_id") if matched else item.group_id),
+                    need_ident=not bool(item.tech_type or (matched and matched.get("tech_type"))),
+                )
+
+            if matched is None and probed and probed.get("route"):
+                matched = existing_by_route.get(str(probed["route"]).strip().zfill(12))
+
             entry["already_configured"] = matched is not None
             if matched is not None:
                 entry["device_id"] = matched["device_id"]
                 entry["endpoint"] = matched["endpoint_name"]
                 entry["name"] = matched["display_name"]
-            entry["matches_configured_household"] = bool(
-                item.group_id and item.group_id in known_groups
-            )
+                entry["route"] = matched.get("device_route") or (
+                    probed.get("route") if probed else None
+                )
+                entry["group_id"] = matched.get("group_id") or entry.get("group_id")
+                entry["group_key"] = matched.get("group_key")
+                if not entry.get("tech_type") and matched.get("tech_type"):
+                    entry["tech_type"] = matched.get("tech_type")
+            elif probed is not None:
+                entry["route"] = probed.get("route")
+                entry["group_id"] = probed.get("group_id")
+                entry["group_key"] = probed.get("group_key")
+                if probed.get("tech_type") and not entry.get("tech_type"):
+                    entry["tech_type"] = probed["tech_type"]
+                if probed.get("device_type") is not None and entry.get("device_type") is None:
+                    entry["device_type"] = probed["device_type"]
+            elif item.group_id and item.group_id.upper() in known_keys:
+                gid_u = item.group_id.upper()
+                entry["group_id"] = gid_u
+                entry["group_key"] = known_keys[gid_u]
+
+            entry_gid = (entry.get("group_id") or "").upper()
+            entry["matches_configured_household"] = bool(entry_gid and entry_gid in known_keys)
+            entry["paired_with_known_keys"] = bool(entry.get("group_key"))
             enriched.append(entry)
         return enriched
 
@@ -584,6 +709,7 @@ class MieleLocalAPI:
             device_route=resolved_route,
             poll_interval=poll_interval,
         )
+        self.remember_household_keys(group_id, group_key)
         await self.poll_appliance(did, interview=True)
         if not self.is_shutting_down and self._session is not None:
             await self._ensure_push_listeners()

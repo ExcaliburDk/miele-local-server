@@ -2180,6 +2180,15 @@
                     document.getElementById("comm-name").value = prefill.name;
                     document.getElementById("pair-name").value = prefill.name;
                 }
+                if (prefill.route) {
+                    document.getElementById("pair-route").value = prefill.route;
+                }
+                if (prefill.group_id) {
+                    document.getElementById("pair-groupid").value = prefill.group_id;
+                }
+                if (prefill.group_key) {
+                    document.getElementById("pair-groupkey").value = prefill.group_key;
+                }
                 if (noteEl && prefill.host) {
                     noteEl.textContent = `Target appliance prefilled: ${prefill.name || prefill.endpoint || "Miele"} (${prefill.host})`;
                     noteEl.style.display = "block";
@@ -2203,10 +2212,23 @@
         function applyDiscoveredAppliance(idx) {
             const item = lastDiscoveredAppliances[idx];
             if (!item) return;
-            const slugBase = (item.tech_type || "miele").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "miele";
-            const name = item.tech_type ? `Miele ${item.tech_type}` : `Miele ${item.ip}`;
-            openAddModal(null, { host: item.ip, endpoint: slugBase, name });
-            document.getElementById("discover-status").textContent = `Prefilled IP ${item.ip} (${item.discovery_method || "lan"})`;
+            const slugBase = (item.endpoint || item.tech_type || "miele")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "") || "miele";
+            const name = item.name || (item.tech_type ? `Miele ${item.tech_type}` : `Miele ${item.ip}`);
+            openAddModal(null, {
+                host: item.ip,
+                endpoint: slugBase,
+                name,
+                route: item.route || "auto",
+                group_id: item.group_id || null,
+                group_key: item.group_key || null,
+            });
+            const hasKeys = Boolean(item.group_id && item.group_key);
+            document.getElementById("discover-status").textContent = hasKeys
+                ? `Prefilled IP ${item.ip}, Route & paired keys — click Save & Connect!`
+                : `Prefilled IP ${item.ip} (${item.discovery_method || "lan"})`;
         }
 
         document.getElementById("btn-scan-lan").addEventListener("click", async () => {
@@ -2233,7 +2255,12 @@
                 }
                 statusEl.textContent = `Found ${lastDiscoveredAppliances.length} appliance(s) — click to prefill:`;
                 resEl.innerHTML = lastDiscoveredAppliances.map((item, idx) => {
-                    const label = [item.tech_type || "Miele", item.ip, item.discovery_method === "http_probe" ? "HTTP" : "mDNS"].join(" · ");
+                    const tag = item.already_configured
+                        ? "✓ Paired"
+                        : (item.paired_with_known_keys || item.group_key
+                            ? "✓ Keys ready"
+                            : (item.discovery_method === "http_probe" ? "HTTP" : "mDNS"));
+                    const label = [item.tech_type || "Miele", item.ip, tag].join(" · ");
                     return `<button type="button" class="m3-chip" onclick="applyDiscoveredAppliance(${idx})">${escapeHtml(label)}</button>`;
                 }).join("");
             } catch (err) {

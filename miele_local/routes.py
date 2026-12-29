@@ -455,6 +455,9 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             if not miele_api:
                 await session.close()
 
+        if miele_api:
+            miele_api.remember_household_keys(gk.group_id, gk.group_key)
+
         result: Dict[str, Any] = {
             "success": True,
             "provisioning_info": {"GroupID": gk.group_id, "GroupKey": gk.group_key},
@@ -597,6 +600,8 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
                             redirect_url=redirect_url,
                             state=state,
                         )
+                        if miele_api:
+                            miele_api.remember_household_keys(gk.group_id, gk.group_key)
                         result: Dict[str, Any] = {
                             "type": "completed",
                             "success": True,
