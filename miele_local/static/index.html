@@ -1123,7 +1123,7 @@
                 <button class="m3-chip" id="chip-ready" onclick="setFilter('ready')">Ready / Done (0)</button>
                 <button class="m3-chip" id="chip-idle" onclick="setFilter('idle')">Standby / Off (0)</button>
             </div>
-            <button class="guide-link-btn" onclick="openAddModal('cloud')">🔑 Keep App + Local</button>
+            <button class="guide-link-btn" id="btn-pair-mode" onclick="openPairingModeModal()">🏠 100% Local Only</button>
         </div>
 
         <div class="pill-list" id="devices-grid">
@@ -1143,7 +1143,7 @@
             <a href="/generate-summary">Legacy Summary</a>
         </div>
         <div>
-            Miele Local Server <span id="footer-version"></span> · 100% Local Encrypted LAN Control
+            Miele Local Server <span id="footer-version"></span> · <span id="footer-mode-text">100% Local Encrypted LAN Control</span>
         </div>
     </footer>
 
@@ -1167,6 +1167,11 @@
                     <button class="tab-btn" data-addtab="url">🔗 Login URL</button>
                     <button class="tab-btn" data-addtab="yaml">📦 Import YAML</button>
                     <button class="tab-btn" data-addtab="wifi">📶 Wi-Fi Setup</button>
+                </div>
+
+                <div id="add-mode-strip" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; border-radius:14px; background:var(--m3-surface-low); border:1px solid var(--m3-outline-variant); font-size:12px;">
+                    <span id="add-mode-label" style="font-weight:600; color:var(--m3-on-surface-variant);">Active Mode: 🏠 100% Local Only</span>
+                    <button type="button" class="m3-btn-tonal m3-btn-sm" id="btn-toggle-pair-mode" onclick="togglePairingMode()">Switch to 🔑 Keep App + Local</button>
                 </div>
 
                 <!-- Tab 1: Built-in Embedded Browser Login (Keep Official Miele App) -->
@@ -1674,6 +1679,7 @@
         let serverVersion = "1.2.0";
         let lastServerUpdate = null;
         let serverPushStatus = null;
+        let serverPairingMode = "local_only";
         let eventSource = null;
         let chartJsLoaded = false;
         let historyChart = null;
@@ -2020,8 +2026,13 @@
                                         <span>${is404 ? "⚠️ Key mismatch or appliance asleep (HTTP 404)" : "⚠️ " + escapeHtml(d.last_error)}</span>
                                         ${is404 ? `
                                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                                <button class="m3-btn-filled m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'cloud')">Fix Keys</button>
-                                                <button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'commission')">Re-pair Local</button>
+                                                ${serverPairingMode === "local_only" ? `
+                                                    <button class="m3-btn-filled m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'commission')">Re-pair Local</button>
+                                                    <button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'cloud')">Switch to App + Local</button>
+                                                ` : `
+                                                    <button class="m3-btn-filled m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'cloud')">Fix Keys</button>
+                                                    <button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForDevice(${d.device_id}, 'commission')">Re-pair Local</button>
+                                                `}
                                             </div>
                                         ` : ""}
                                     </div>
@@ -2072,6 +2083,62 @@
             }).join("");
         }
 
+        function renderPairingModeUI() {
+            const isLocal = serverPairingMode === "local_only";
+            const pillBtn = document.getElementById("btn-pair-mode");
+            if (pillBtn) {
+                pillBtn.textContent = isLocal ? "🏠 100% Local Only" : "🔑 Keep App + Local";
+                pillBtn.title = isLocal
+                    ? "Running 100% locally (official Miele app disconnected). Click to view or switch mode."
+                    : "Running App + Local co-existence. Click to switch to 100% Local Only or re-fetch keys.";
+            }
+            const footerMode = document.getElementById("footer-mode-text");
+            if (footerMode) {
+                footerMode.textContent = isLocal
+                    ? "100% Local Encrypted LAN Control (Cloud-Free)"
+                    : "Encrypted LAN Control (App + Local Co-existence)";
+            }
+            const addLabel = document.getElementById("add-mode-label");
+            if (addLabel) {
+                addLabel.textContent = isLocal
+                    ? "Active Mode: 🏠 100% Local Only (App disconnected)"
+                    : "Active Mode: 🔑 Keep App + Local";
+            }
+            const addToggle = document.getElementById("btn-toggle-pair-mode");
+            if (addToggle) {
+                addToggle.textContent = isLocal
+                    ? "Switch to 🔑 Keep App + Local"
+                    : "Switch to 🏠 100% Local Only";
+            }
+        }
+
+        function openPairingModeModal() {
+            openAddModal(serverPairingMode === "local_only" ? "commission" : "cloud");
+        }
+
+        async function togglePairingMode() {
+            const next = serverPairingMode === "local_only" ? "app_and_local" : "local_only";
+            const resp = await fetch("/settings/pairing-mode", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ mode: next }),
+            });
+            if (!resp.ok) {
+                showBanner("Could not update pairing mode", true);
+                return;
+            }
+            const data = await resp.json();
+            serverPairingMode = data.pairing_mode || next;
+            renderPairingModeUI();
+            renderDevices();
+            if (currentDevice) renderModalTelemetry();
+            showBanner(
+                serverPairingMode === "local_only"
+                    ? "Pairing mode set to 100% Local Only"
+                    : "Pairing mode set to Keep App + Local"
+            );
+        }
+
         async function loadStatusAndDevices() {
             try {
                 const [statusResp, devResp] = await Promise.all([fetch("/status"), fetch("/devices")]);
@@ -2080,9 +2147,11 @@
                     serverVersion = st.version || "1.2.0";
                     lastServerUpdate = st.last_update || null;
                     serverPushStatus = st.push_listener || null;
+                    serverPairingMode = st.pairing_mode || "local_only";
                     document.getElementById("version-number").textContent = "v" + serverVersion;
                     document.getElementById("footer-version").textContent = "v" + serverVersion;
                     document.getElementById("home-name").textContent = st.home_name || "Miele Local Server";
+                    renderPairingModeUI();
                 }
                 if (devResp.ok) {
                     const data = await devResp.json();
@@ -2700,7 +2769,7 @@
                 setFeedback("pair-feedback", "error", "Connection error", escapeHtml(err.message));
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Connect Appliance";
+                btn.textContent = "Save & Connect";
             }
         });
 
@@ -2727,7 +2796,7 @@
                         "wifi-feedback",
                         "success",
                         "Wi-Fi credentials sent!",
-                        "The appliance should now leave SoftAP mode and join your Wi-Fi. Once it has an IP on your network, switch to the 'Pair New on LAN' tab to add it."
+                        "The appliance should now leave SoftAP mode and join your Wi-Fi. Once it has an IP on your network, switch to '🔍 LAN & Keys' or '🏠 Local Only' to add it."
                     );
                 } else {
                     setFeedback(
@@ -2837,8 +2906,11 @@
             if (currentDevice.last_error) {
                 const is404 = String(currentDevice.last_error).includes("HTTP 404");
                 alertBanner.className = "feedback-box error";
+                const actionButtons = serverPairingMode === "local_only"
+                    ? `<button class="m3-btn-filled m3-btn-sm" onclick="openRepairForCurrentDevice('commission')">Fix: 100% Local Only</button><button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForCurrentDevice('cloud')">Switch to Keep App + Local</button>`
+                    : `<button class="m3-btn-filled m3-btn-sm" onclick="openRepairForCurrentDevice('cloud')">Fix: Keep App + Local</button><button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForCurrentDevice('commission')">Fix: 100% Local Only</button>`;
                 alertBanner.innerHTML = is404
-                    ? `<strong>⚠️ Key mismatch or appliance asleep (HTTP 404)</strong><div style='margin-top:4px;'>${escapeHtml(currentDevice.last_error)}</div><div style='display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;'><button class="m3-btn-filled m3-btn-sm" onclick="openRepairForCurrentDevice('cloud')">Fix: Keep Official App (Cloud Keys)</button><button class="m3-btn-outlined m3-btn-sm" onclick="openRepairForCurrentDevice('commission')">Fix: 100% Local Only</button></div>`
+                    ? `<strong>⚠️ Key mismatch or appliance asleep (HTTP 404)</strong><div style='margin-top:4px;'>${escapeHtml(currentDevice.last_error)}</div><div style='display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;'>${actionButtons}</div>`
                     : `<strong>⚠️ Communication issue</strong><div style='margin-top:3px;'>${escapeHtml(currentDevice.last_error)}</div>`;
             } else if (st.SignalFailure) {
                 alertBanner.className = "feedback-box error";
@@ -2915,6 +2987,7 @@
                 ["Serial / Route", currentDevice.serial_number || currentDevice.route || "—"],
                 ["XKM Module", [currentDevice.xkm_tech_type, currentDevice.xkm_release_version].filter(Boolean).join(" v") || "—"],
                 ["DOP2", currentDevice.dop2_supported === true ? "Supported" : (currentDevice.dop2_supported === false ? "Not supported" : "Unknown")],
+                ["Pairing Mode", serverPairingMode === "local_only" ? "🏠 100% Local Only" : "🔑 Keep App + Local"],
             ];
             document.getElementById("modal-tech-info").innerHTML = techItems.map(([label, val]) => `
                 <div class="info-box">
