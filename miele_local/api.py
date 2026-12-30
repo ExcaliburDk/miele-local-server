@@ -378,6 +378,23 @@ class MieleLocalAPI:
         stored[gid] = gkey
         self.state_manager.set_setting("household_keys", json.dumps(stored))
 
+    def get_pairing_mode(self) -> str:
+        """Return active pairing mode ('local_only' or 'app_and_local')."""
+        val = (self.state_manager.get_setting("pairing_mode") or "").strip().lower()
+        if val in ("local_only", "app_and_local"):
+            return val
+        if self.state_manager.get_setting("household_keys"):
+            return "app_and_local"
+        return "local_only"
+
+    def set_pairing_mode(self, mode: str) -> str:
+        """Persist active pairing mode ('local_only' or 'app_and_local')."""
+        norm = (mode or "").strip().lower()
+        if norm not in ("local_only", "app_and_local"):
+            raise ValueError("pairing_mode must be 'local_only' or 'app_and_local'")
+        self.state_manager.set_setting("pairing_mode", norm)
+        return norm
+
     def _get_known_household_keys(self) -> Dict[str, str]:
         known: Dict[str, str] = dict(self._known_household_keys)
         try:

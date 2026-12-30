@@ -129,6 +129,10 @@ class HomeNameRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
 
+class PairingModeRequest(BaseModel):
+    mode: str = Field(min_length=1, max_length=32)
+
+
 class YamlImportRequest(BaseModel):
     yaml_content: str = Field(min_length=1)
 
@@ -352,6 +356,7 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             "configured_devices": len(devices),
             "last_update": miele_api.last_update,
             "active_listeners": len(miele_api.event_listeners),
+            "pairing_mode": miele_api.get_pairing_mode(),
             "polls_completed": miele_api.change_tracker.get("polls_completed", 0),
             "state_changes": miele_api.change_tracker.get("state_changes", 0),
             "errors": miele_api.change_tracker.get("errors", 0),
@@ -389,6 +394,22 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
         miele_api = get_miele_api()
         miele_api.state_manager.set_setting("home_name", req.name.strip())
         return {"name": req.name.strip()}
+
+    @app.get("/settings/pairing-mode", tags=["Settings"])
+    async def get_pairing_mode_setting(api_key: Optional[str] = Depends(get_api_key)):
+        miele_api = get_miele_api()
+        return {"pairing_mode": miele_api.get_pairing_mode()}
+
+    @app.put("/settings/pairing-mode", tags=["Settings"])
+    async def set_pairing_mode_setting(
+        req: PairingModeRequest, api_key: Optional[str] = Depends(get_api_key)
+    ):
+        miele_api = get_miele_api()
+        try:
+            mode = miele_api.set_pairing_mode(req.mode)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"pairing_mode": mode}
 
     # -------------------------------------------------------------------------
     # Setup & Provisioning Endpoints (integrated config_wizard + keygen)
@@ -457,6 +478,7 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
 
         if miele_api:
             miele_api.remember_household_keys(gk.group_id, gk.group_key)
+            miele_api.set_pairing_mode("app_and_local")
 
         result: Dict[str, Any] = {
             "success": True,
@@ -602,6 +624,7 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
                         )
                         if miele_api:
                             miele_api.remember_household_keys(gk.group_id, gk.group_key)
+                            miele_api.set_pairing_mode("app_and_local")
                         result: Dict[str, Any] = {
                             "type": "completed",
                             "success": True,
@@ -700,6 +723,8 @@ def register_routes(app: FastAPI, get_miele_api) -> None:
             else MieleProvisioningInfo.generate_random()
         )
         result = await provision_keys_on_device(req.host.strip(), info)
+        if result["success"] and miele_api:
+            miele_api.set_pairing_mode("local_only")
         if result["success"] and req.save_on_success and miele_api:
             try:
                 device = await miele_api.add_or_update_appliance(

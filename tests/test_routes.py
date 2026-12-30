@@ -122,6 +122,15 @@ def test_home_name_update(client_and_api):
     assert r.json()["name"] == "My Miele Home"
     assert client.get("/settings/home-name").json()["name"] == "My Miele Home"
 
+    assert client.get("/settings/pairing-mode").json()["pairing_mode"] == "local_only"
+    assert client.get("/status").json()["pairing_mode"] == "local_only"
+    r_pm = client.put("/settings/pairing-mode", json={"mode": "app_and_local"})
+    assert r_pm.status_code == 200
+    assert r_pm.json()["pairing_mode"] == "app_and_local"
+    assert client.get("/status").json()["pairing_mode"] == "app_and_local"
+    r_bad = client.put("/settings/pairing-mode", json={"mode": "invalid"})
+    assert r_bad.status_code == 400
+
 
 def test_setup_commission_returns_readable_error_on_failure(client_and_api):
     client, _, _ = client_and_api
